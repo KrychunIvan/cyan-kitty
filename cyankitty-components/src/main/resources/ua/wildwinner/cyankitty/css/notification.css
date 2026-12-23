@@ -1,0 +1,32 @@
+.notification-info {
+    --accent-color: var(--color-accent);
+    --title-color: var(--color-text);
+    --body-color: var(--color-text-secondary);
+    --close-color: var(--color-text-secondary);
+    --close-hover-color: var(--color-text);
+    --title-font: var(--font-strong), var(--text-body), normal;
+    --body-font: var(--font), var(--text-body), normal;
+    --icon-path: /ua/wildwinner/cyankitty/svg/notification/notif-info.svg;
+}
+
+.notification-warning {
+    --accent-color: var(--color-warning);
+    --title-color: var(--color-text);
+    --body-color: var(--color-text-secondary);
+    --close-color: var(--color-text-secondary);
+    --close-hover-color: var(--color-text);
+    --title-font: var(--font-strong), var(--text-body), normal;
+    --body-font: var(--font), var(--text-body), normal;
+    --icon-path: /ua/wildwinner/cyankitty/svg/notification/notif-warning.svg;
+}
+
+.notification-error {
+    --accent-color: var(--color-danger);
+    --title-color: var(--color-text);
+    --body-color: var(--color-text-secondary);
+    --close-color: var(--color-text-secondary);
+    --close-hover-color: var(--color-text);
+    --title-font: var(--font-strong), var(--text-body), normal;
+    --body-font: var(--font), var(--text-body), normal;
+    --icon-path: /ua/wildwinner/cyankitty/svg/notification/notif-error.svg;
+}

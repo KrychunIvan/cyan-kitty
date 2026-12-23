@@ -1,0 +1,101 @@
+/*
+ * The values of the design system. This is the only place for them: Java holds no colours, sizes or fonts.
+ *
+ * The program gives --finger (the smallest side of a button, from the calibration), --screen-width and
+ * --screen-height. Its own sheet comes after this one and may set any variable again.
+ *
+ * Colours are named by what they mean, texts by what they are.
+ */
+:root {
+    --finger: 67px;
+    --text-scale: 1;             /* the "Text" slider of the calibration */
+
+    /* background and surfaces */
+    --color-background: #E3E9ED;
+    --color-card: #FFFFFF;
+    --color-surface: #EEF3F6;    /* a secondary button on a card, the button bar of a dialog */
+    --color-header: #2F424D;     /* where I am: the header, the chosen tab */
+    --color-on-header: #FFFFFF;
+    --color-on-header-secondary: #D5DEE3;
+
+    /* what to press */
+    --color-accent: #0067C0;
+    --color-on-accent: #FFFFFF;
+    --color-accent-pressed: #004E92;
+    --color-selected: #DCEBF9;
+    --color-on-selected: #004E92;
+    --color-disabled: #DFE6EA;
+    --color-on-disabled: #55636B;
+
+    --color-text: #1B1B1B;
+    --color-text-secondary: #55636B;
+    --color-border: #7C8B94;
+    --color-border-subtle: #DFE6EA;
+
+    /* states */
+    --color-danger: #B3261E;
+    --color-on-danger: #FFFFFF;
+    --color-warning: #FFE58A;
+    --color-warning-text: #9A5200;
+    --color-success: #0B5A0B;
+
+    /* menu levels; a dish is a card */
+    --color-super-group: #D5DEE3;
+    --color-on-super-group: #22313A;
+    --color-group: #D6E8D8;
+    --color-on-group: #1C3A22;
+
+    --color-wall: #C3CED4;       /* on the floor plan */
+
+    /* fonts; Windows keeps the weight 600 in a family of its own */
+    --font: 'Segoe UI';
+    --font-strong: 'Segoe UI Semibold';
+    --text-factor: 1;
+    --text-body: clamp(14px, round(0.3 * var(--finger) * var(--text-factor) * var(--text-scale), 1px), 24px);
+    --text-caption: max(13px, round(0.8 * var(--text-body), 1px));
+    --text-title: round(1.2 * var(--text-body), 1px);
+    --text-action: round(1.4 * var(--text-body), 1px);
+    --text-sum: round(2.8 * var(--text-body), 1px);
+
+    /* sizes */
+    --gap: max(8px, round(var(--finger) / 6, 4px));
+    --margin: var(--gap);
+    --button-factor: 1;
+    --button: round(var(--finger) * var(--button-factor), 1px);
+    --pay-button-factor: 2;
+    --pay-button: round(var(--finger) * var(--pay-button-factor), 1px);
+    --row: max(34px, round(0.88 * var(--finger), 1px));
+    --header: max(44px, var(--finger));
+    --tile: round(1.5 * var(--finger), 1px);
+    --icon: round(1.5 * var(--text-body), 1px);
+    --radius: 8px;
+
+    /* a message for a moment, above */
+    --toast-top: calc(2 * var(--gap));
+    --toast-icon: var(--icon);
+    --toast-shadow: var(--gap);
+    --toast-shadow-offset: calc(var(--gap) / 3);
+    --toast-shadow-alpha: 25;
+
+    /* a card in the corner */
+    --notification-width: calc(20 * var(--text-body));
+    --notification-min-height: calc(4 * var(--text-body));
+    --notification-stripe: calc(2 * var(--icon));
+}
+
+/* few fingers fit in height: the pay button gives way to the content */
+@media (height < calc(15 * var(--finger))) {
+    :root {
+        --pay-button-factor: 1.5;
+    }
+}
+
+/* a large screen is looked at from further away */
+@media (orientation: landscape) and (width > calc(36 * var(--finger))) {
+    :root {
+        --text-factor: 1.4;
+        --button-factor: 1.25;
+        --pay-button-factor: 2.8;
+        --margin: calc(2 * var(--gap));
+    }
+}

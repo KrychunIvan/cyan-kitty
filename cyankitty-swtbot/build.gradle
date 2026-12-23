@@ -1,0 +1,9 @@
+// Two halves, two JVMs: ua.wildwinner.cyankitty.swtbot.server runs inside the program and takes SWT and SWTBot from it;
+// ua.wildwinner.cyankitty.swtbot.client runs in the test JVM on plain Java (+ JUnit for the extension).
+dependencies {
+    compileOnly rootProject.ext.swt(dependencies)
+    compileOnly rootProject.ext.jface
+    compileOnly rootProject.ext.swtbotFinder
+    compileOnly 'org.slf4j:slf4j-api:1.7.25'
+    compileOnly "org.junit.jupiter:junit-jupiter-api:$junit"
+}

@@ -1,0 +1,18 @@
+apply plugin: 'application'
+mainClassName = 'ua.wildwinner.cyankitty.gallery.Gallery'
+
+dependencies {
+    implementation project(':cyankitty-components')
+    implementation project(':cyankitty-swtbot')
+    implementation rootProject.ext.swt(dependencies)
+    runtimeOnly rootProject.ext.jface
+    runtimeOnly rootProject.ext.swtbotFinder
+    runtimeOnly 'org.hamcrest:hamcrest-library:1.3'
+    runtimeOnly 'log4j:log4j:1.2.17' // SWTBot logs through it
+    runtimeOnly 'org.slf4j:slf4j-simple:1.7.25'
+}
+
+// ./gradlew :cyankitty-gallery:run -Dgallery.screen=1920x1080 -Dgallery.finger=67 -Dswtbot.control=true
+run {
+    systemProperties System.properties.findAll { it.key.startsWith('gallery.') || it.key.startsWith('swtbot.') }
+}

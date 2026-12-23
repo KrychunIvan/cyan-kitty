@@ -1,0 +1,48 @@
+/* The page around the components, and what a program may add of its own. */
+
+ScrolledComposite, Composite {
+    background-color: var(--color-background);
+    padding: var(--margin);
+    gap: var(--gap);
+}
+
+.card, .card > Label {
+    background-color: var(--color-card);
+}
+
+Label {
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font);
+}
+
+.title {
+    font-family: var(--font-strong);
+    font-size: var(--text-title);
+}
+
+.caption {
+    font-size: var(--text-caption);
+    width: calc(8 * var(--text-body));
+}
+
+.wide {
+    min-width: calc(8 * var(--text-body));
+}
+
+.square {
+    border-radius: 0;
+}
+
+.pill {
+    border-radius: var(--button);
+}
+
+.bordered {
+    border-width: 2px;
+    border-color: var(--color-border);
+}
+
+.warning {
+    background-color: var(--color-warning);
+}

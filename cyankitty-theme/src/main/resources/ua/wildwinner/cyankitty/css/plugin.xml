@@ -1,0 +1,408 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+    <extension
+            id="org.eclipse.e4.ui.css.swt.elementprovider1"
+            point="org.eclipse.e4.ui.css.core.elementProvider">
+        <provider class="org.eclipse.e4.ui.css.swt.dom.SWTElementProvider">
+            <widget class="org.eclipse.swt.widgets.Control"/>
+            <widget class="org.eclipse.swt.widgets.Composite"/>
+            <widget class="org.eclipse.swt.widgets.Button"/>
+            <widget class="org.eclipse.swt.widgets.Shell"/>
+            <widget class="org.eclipse.swt.widgets.Scale"/>
+            <widget class="org.eclipse.swt.widgets.Text"/>
+            <widget class="org.eclipse.swt.widgets.TableItem"/>
+            <widget class="org.eclipse.swt.widgets.Item"/>
+            <widget class="org.eclipse.swt.custom.CTabFolder"/>
+            <widget class="org.eclipse.swt.custom.CTabItem"/>
+            <widget class="org.eclipse.swt.widgets.ToolBar"/>
+            <!-- these should be obviated by 4.2M6 -->
+        </provider>
+
+        <provider class="ua.wildwinner.cyankitty.css.squarebutton.SquareButtonElementProvider">
+            <widget class="ua.wildwinner.cyankitty.squarebutton.BaseSquareButton"/>
+        </provider>
+
+        <provider class="ua.wildwinner.cyankitty.css.roundedswitch.RoundedSwitchElementProvider">
+            <widget class="org.eclipse.nebula.widgets.roundedswitch.RoundedSwitch"/>
+        </provider>
+
+        <provider class="org.eclipse.e4.ui.css.swt.dom.definition.ThemeElementDefinitionProvider">
+            <widget class="org.eclipse.ui.internal.themes.FontDefinition"/>
+            <widget class="org.eclipse.ui.internal.themes.ColorDefinition"/>
+            <widget class="org.eclipse.ui.internal.themes.ThemesExtension"/>
+        </provider>
+
+        <!-- Theme element definitions -->
+        <provider class="org.eclipse.e4.ui.css.swt.dom.definition.ThemeElementDefinitionProvider">
+            <widget class="org.eclipse.ui.internal.themes.FontDefinition"/>
+            <widget class="org.eclipse.ui.internal.themes.ColorDefinition"/>
+            <widget class="org.eclipse.ui.internal.themes.ThemesExtension"/>
+        </provider>
+
+        <!-- IEclipsePreferences -->
+        <provider class="org.eclipse.e4.ui.css.swt.dom.preference.EclipsePreferencesProvider">
+            <widget class="org.eclipse.core.runtime.preferences.IEclipsePreferences"/>
+        </provider>
+    </extension>
+
+
+    <extension
+            id="org.eclipse.e4.ui.css.swt.propertyhandler1"
+            point="org.eclipse.e4.ui.css.core.propertyHandler">
+        <handler
+                adapter="ua.wildwinner.cyankitty.css.squarebutton.SquareButtonElementAdapter"
+                composite="true"
+                handler="ua.wildwinner.cyankitty.css.squarebutton.SquareButtonCSSHandler">
+            <property-name name="background-color"/>
+            <property-name name="selection-color"/>
+            <property-name name="clicked-color"/>
+            <property-name name="hover-color"/>
+            <property-name name="inactive-color"/>
+            <property-name name="color"/>
+            <property-name name="border-color"/>
+            <property-name name="border-radius"/>
+            <property-name name="outline-width"/>
+            <property-name name="outline-offset"/>
+            <property-name name="border-width"/>
+            <property-name name="padding"/>
+            <property-name name="gap"/>
+            <property-name name="min-width"/>
+            <property-name name="min-height"/>
+        </handler>
+
+        <handler
+                adapter="ua.wildwinner.cyankitty.css.squarebutton.SquareButtonElementAdapter"
+                composite="true"
+                handler="ua.wildwinner.cyankitty.css.squarebutton.TileCSSHandler">
+            <property-name name="min-font-size"/>
+            <property-name name="photo"/>
+            <property-name name="note"/>
+            <property-name name="badge"/>
+        </handler>
+
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.ControlElement"
+                composite="true"
+                handler="ua.wildwinner.cyankitty.css.LayoutCSSHandler">
+            <property-name name="width"/>
+            <property-name name="height"/>
+            <property-name name="padding"/>
+            <property-name name="gap"/>
+        </handler>
+
+        <handler
+                adapter="ua.wildwinner.cyankitty.css.roundedswitch.RoundedSwitchElementAdapter"
+                composite="true"
+                handler="ua.wildwinner.cyankitty.css.roundedswitch.RoundedSwitchCSSHandler">
+            <property-name name="checked-enabled"/>
+            <property-name name="unchecked-enabled"/>
+            <property-name name="checked-disabled"/>
+            <property-name name="unchecked-disabled"/>
+        </handler>
+        <handler
+                adapter="ua.wildwinner.cyankitty.css.squarebutton.SquareButtonElementAdapter"
+                composite="true"
+                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyFontSWTHandler">
+            <property-name name="font"/>
+            <property-name name="font-family"/>
+            <property-name name="font-size"/>
+            <property-name name="font-adjust"/>
+            <property-name name="font-stretch"/>
+            <property-name name="font-style"/>
+            <property-name name="font-variant"/>
+            <property-name name="font-weight"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.ControlElement"
+                composite="true"
+                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyBackgroundSWTHandler">
+            <property-name name="background"/>
+            <property-name name="background-color"/>
+            <property-name name="background-image"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyCornerRadiusSWTHandler">
+            <property-name name="swt-corner-radius"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyTabRendererSWTHandler">
+            <property-name name="swt-tab-renderer"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.ControlElement"
+                composite="true"
+                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyClassificationSWTHandler">
+            <property-name name="cursor"/>
+            <property-name name="visibility"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.ControlElement"
+                composite="true"
+                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyTextSWTHandler">
+            <property-name name="color"/>
+            <property-name name="text-transform"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyUnselectedTabsSWTHandler">
+            <property-name name="swt-unselected-tabs-color"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyBorderVisibleSWTHandler">
+            <property-name name="border-visible"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyTabPositionSWTHandler">
+            <property-name name="swt-tab-position"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyOuterKeylineSWTHandler">
+            <property-name name="swt-outer-keyline-color"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyInnerKeylineSWTHandler">
+            <property-name name="swt-inner-keyline-color"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.ControlElement"
+                composite="true"
+                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyFontSWTHandler">
+            <property-name name="font"/>
+            <property-name name="font-family"/>
+            <property-name name="font-size"/>
+            <property-name name="font-adjust"/>
+            <property-name name="font-stretch"/>
+            <property-name name="font-style"/>
+            <property-name name="font-variant"/>
+            <property-name name="font-weight"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.ControlElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyAlignmentSWTHandler">
+            <property-name name="text-align"/>
+            <!-- we support some additional SWT alignment values -->
+            <property-name name="swt-alignment"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.ControlElement"
+                composite="true"
+                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyMarginSWTHandler">
+            <property-name name="margin-top"/>
+            <property-name name="margin-bottom"/>
+            <property-name name="margin-left"/>
+            <property-name name="margin-right"/>
+            <property-name name="margin"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabItemElement"
+                composite="true"
+                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyTextSWTHandler">
+            <property-name name="color"/>
+            <property-name name="text-transform"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabItemElement"
+                composite="true"
+                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyBackgroundSWTHandler">
+            <property-name name="background"/>
+            <property-name name="background-color"/>
+            <property-name name="background-image"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabItemElement"
+                composite="true"
+                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyFontSWTHandler">
+            <property-name name="font"/>
+            <property-name name="font-family"/>
+            <property-name name="font-size"/>
+            <property-name name="font-adjust"/>
+            <property-name name="font-stretch"/>
+            <property-name name="font-style"/>
+            <property-name name="font-variant"/>
+            <property-name name="font-weight"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabItemElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyShowCloseHandler">
+            <property-name name="swt-show-close"/>
+            <property-name name="show-close" deprecated="renamed as swt-show-close"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertySimpleSWTHandler">
+            <property-name name="swt-simple"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyMaximizeVisibleSWTHandler">
+            <property-name name="swt-maximize-visible"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyMinimizeVisibleSWTHandler">
+            <property-name name="swt-minimize-visible"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyMaximizedSWTHandler">
+            <property-name name="swt-maximized"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyMinimizedSWTHandler">
+            <property-name name="swt-minimized"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyTabHeightHandler">
+            <property-name name="swt-tab-height"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertySingleSWTHandler">
+            <property-name name="swt-single"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyUnselectedCloseVisibleSWTHandler">
+            <property-name name="swt-unselected-close-visible"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyUnselectedImageVisibleSWTHandler">
+            <property-name name="swt-unselected-image-visible"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertySelectedTabsSWTHandler">
+            <property-name name="swt-selected-tabs-background"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyShadowVisibleSWTHandler">
+            <property-name name="swt-shadow-visible"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertye4SelectedTabFillHandler">
+            <property-name name="swt-selected-tab-highlight"/>
+            <property-name name="swt-selected-highlight-top"/>
+            <property-name name="swt-selected-tab-fill"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertye4TabOutline">
+            <property-name name="swt-tab-outline"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyUnselectHotTabsColorBackgroundHandler">
+            <property-name name="swt-unselected-hot-tab-color-background"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="false"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyShadowColorHandler">
+            <property-name name="swt-shadow-color"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CTabFolderElement"
+                composite="true"
+                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyPaddingSWTHandler">
+            <property-name name="padding"/>
+            <property-name name="padding-left"/>
+            <property-name name="padding-right"/>
+            <property-name name="padding-top"/>
+            <property-name name="padding-bottom"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.CompositeElement"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSBackgroundModePropertyHandler">
+            <property-name name="swt-background-mode"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.TreeElement"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyHeaderHandler">
+            <property-name name="swt-header-color"/>
+            <property-name name="swt-header-background-color"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.TableElement"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyHeaderHandler">
+            <property-name name="swt-header-color"/>
+            <property-name name="swt-header-background-color"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.LinkElement"
+                handler="org.eclipse.e4.ui.css.swt.properties.custom.CSSPropertyLinkSWTHandler">
+            <property-name name="swt-link-foreground-color"/>
+        </handler>
+
+        <!-- Theme element definitions -->
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.definition.ThemeDefinitionElement"
+                handler="org.eclipse.e4.ui.css.swt.properties.definition.CSSPropertyThemeElementDefinitionHandler">
+            <property-name name="category"/>
+            <property-name name="label"/>
+            <property-name name="description"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.definition.FontDefinitionElement"
+                handler="org.eclipse.e4.ui.css.swt.properties.definition.CSSPropertyFontDefinitionHandler">
+            <property-name name="font-family"/>
+            <property-name name="font-size"/>
+            <property-name name="font-style"/>
+            <property-name name="font-weight"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.definition.ColorDefinitionElement"
+                handler="org.eclipse.e4.ui.css.swt.properties.definition.CSSPropertyColorDefinitionHandler">
+            <property-name name="color"/>
+        </handler>
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.definition.ThemesExtensionElement"
+                handler="org.eclipse.e4.ui.css.swt.properties.definition.CSSPropertyThemesExtensionHandler">
+            <property-name name="font-definition"/>
+            <property-name name="color-definition"/>
+        </handler>
+
+        <!-- IEclipsePreferences -->
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.preference.EclipsePreferencesElement"
+                handler="org.eclipse.e4.ui.css.swt.properties.preference.EclipsePreferencesHandler">
+            <property-name name="preferences"/>
+        </handler>
+    </extension>
+
+
+</plugin>

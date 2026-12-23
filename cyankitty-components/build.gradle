@@ -1,0 +1,11 @@
+dependencies {
+    api project(':cyankitty-theme')
+    api rootProject.ext.nebula
+    api rootProject.ext.databinding
+    api 'io.reactivex.rxjava2:rxjava:2.2.21'
+    compileOnly rootProject.ext.swt(dependencies) // the program brings its own SWT
+    compileOnly 'org.projectlombok:lombok:1.18.20'
+    annotationProcessor 'org.projectlombok:lombok:1.18.20'
+    testImplementation rootProject.ext.swt(dependencies)
+    testImplementation 'org.slf4j:slf4j-simple:1.7.25'
+}

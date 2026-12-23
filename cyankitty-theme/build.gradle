@@ -1,0 +1,10 @@
+dependencies {
+    api rootProject.ext.css
+    api rootProject.ext.jface
+    api 'org.slf4j:slf4j-api:1.7.25'
+    compileOnly rootProject.ext.swt(dependencies) // the program brings its own SWT
+    compileOnly 'org.projectlombok:lombok:1.18.20'
+    annotationProcessor 'org.projectlombok:lombok:1.18.20'
+    testImplementation rootProject.ext.swt(dependencies)
+    testImplementation 'org.slf4j:slf4j-simple:1.7.25'
+}

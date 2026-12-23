@@ -1,0 +1,81 @@
+ext.junit = '5.9.2'
+
+// SWT and JFace of Eclipse 4.9, the last line both consumers run on. Their poms ask for version
+// ranges and ${osgi.platform}, which Gradle cannot resolve, so nothing comes transitively.
+ext.swt = { it.create('org.eclipse.platform:org.eclipse.swt.win32.win32.x86_64:3.108.0') { transitive = false } }
+ext.jface = [
+        'org.eclipse.platform:org.eclipse.jface:3.14.100@jar',
+        'org.eclipse.platform:org.eclipse.core.commands:3.9.200@jar',
+        'org.eclipse.platform:org.eclipse.equinox.common:3.10.100@jar']
+// The CSS engine of the same Eclipse
+ext.css = [
+        'org.eclipse.platform:org.eclipse.e4.ui.css.core:0.12.300@jar',
+        'org.eclipse.platform:org.eclipse.e4.ui.css.swt:0.13.200@jar',
+        'org.eclipse.platform:org.eclipse.equinox.common:3.10.100@jar',
+        'org.eclipse.platform:org.eclipse.osgi:3.13.100@jar',
+        'org.eclipse.platform:org.eclipse.equinox.registry:3.8.100@jar',
+        'org.apache.xmlgraphics:batik-css:1.10',
+        'org.w3c.css:sac:1.3']
+ext.databinding = [
+        'org.eclipse.platform:org.eclipse.core.databinding:1.7.0@jar',
+        'org.eclipse.platform:org.eclipse.core.databinding.observable:1.6.300@jar']
+// SVG and the switch
+ext.nebula = [
+        'org.eclipse.nebula:org.eclipse.nebula.cwt:1.1.0.202208171809@jar',
+        'org.eclipse.nebula:org.eclipse.nebula.widgets.roundedswitch:1.0.0.202208171809@jar',
+        'org.eclipse.nebula:org.eclipse.nebula.widgets.opal.commons:1.0.0.202208171809@jar']
+ext.swtbotFinder = 'org.eclipse.swtbot:org.eclipse.swtbot.swt.finder:2.8.0.201906121535@jar'
+
+subprojects {
+    tasks.withType(Jar) { from(rootProject.files('LICENSE', 'LICENSE-APACHE')) { into 'META-INF' } }
+    apply plugin: 'java-library'
+    apply plugin: 'maven-publish'
+
+    group = 'ua.wildwinner.cyankitty'
+    version = rootProject.version // one for all modules, in gradle.properties
+
+    sourceCompatibility = '1.8'
+    targetCompatibility = '1.8'
+
+    repositories {
+        mavenCentral()
+        // SWTBot is not in Maven Central; this is its release site
+        ivy {
+            url 'https://download.eclipse.org/technology/swtbot/releases/2.8.0/plugins'
+            patternLayout { artifact '[artifact]_[revision].[ext]' }
+            metadataSources { artifact() }
+            content { includeGroup 'org.eclipse.swtbot' }
+        }
+        // neither is Nebula
+        ivy {
+            url 'https://archive.eclipse.org/nebula/releases/2.7.2/plugins'
+            patternLayout { artifact '[artifact]_[revision].[ext]' }
+            metadataSources { artifact() }
+            content { includeGroup 'org.eclipse.nebula' }
+        }
+    }
+
+    tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }
+    jar { manifest { attributes 'Implementation-Title': project.name, 'Implementation-Version': project.version } }
+    javadoc.options.encoding = 'UTF-8'
+
+    dependencies {
+        testImplementation "org.junit.jupiter:junit-jupiter:$junit"
+    }
+
+    test {
+        useJUnitPlatform()
+        testLogging { events 'failed', 'standardOut'; exceptionFormat 'full' }
+        afterSuite { suite, result ->
+            if (!suite.parent) {
+                println "$project.name: $result.testCount tests, $result.failedTestCount failed, $result.skippedTestCount skipped"
+            }
+        }
+    }
+
+    publishing {
+        publications {
+            mavenJava(MavenPublication) { from components.java }
+        }
+    }
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+# A commit that changes the library's code also changes its version in gradle.properties.
+# Switched on once per checkout: git config core.hooksPath hooks
+git rev-parse -q --verify HEAD >/dev/null || exit 0 # the first commit brings the first version
+git diff --cached --quiet -- 'cyankitty-*/src/main/*' && exit 0
+git diff --cached -U0 -- gradle.properties | grep -q '^+version=' && exit 0
+echo "version not bumped: src/main changed, but gradle.properties has no new version line (and add it to CHANGELOG.md)"
+exit 1

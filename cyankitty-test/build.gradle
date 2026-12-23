@@ -1,0 +1,14 @@
+// UI tests: every test class starts the gallery in its own JVM and drives it through the SWTBot bridge.
+configurations { gallery }
+
+dependencies {
+    testImplementation project(':cyankitty-swtbot')
+    gallery project(':cyankitty-gallery')
+}
+
+test {
+    dependsOn configurations.gallery
+    mustRunAfter ':cyankitty-components:test' // it measures speed
+    inputs.files configurations.gallery
+    doFirst { environment 'GALLERY_CLASSPATH', configurations.gallery.asPath }
+}

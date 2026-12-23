@@ -1,0 +1,104 @@
+/*
+ * The look of the components, from the variables of theme.css.
+ *
+ * States: :active under the finger, :checked for a chosen toggle, :disabled, :focus from the keyboard, :hover,
+ * :empty without a text.
+ */
+
+/* ---- everything that is pressed ---- */
+
+SquareButton, SvgSquareButton, Tile {
+    background-color: var(--color-card);
+    color: var(--color-text);
+    font-family: var(--font);
+    font-size: var(--text-body);
+    border-color: var(--color-border);
+    border-width: 0;
+    outline-width: 1px;
+    outline-offset: 3px;
+    border-radius: var(--radius);
+}
+
+.on-card, .delete {
+    background-color: var(--color-surface);
+}
+
+.delete {
+    color: var(--color-danger);
+}
+
+.primary {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    font-family: var(--font-strong);
+}
+
+.irreversible {
+    background-color: var(--color-danger);
+    color: var(--color-on-danger);
+}
+
+.super-group {
+    background-color: var(--color-super-group);
+    color: var(--color-on-super-group);
+    font-family: var(--font-strong);
+}
+
+.group {
+    background-color: var(--color-group);
+    color: var(--color-on-group);
+    font-family: var(--font-strong);
+}
+
+SquareButton:active, SvgSquareButton:active, Tile:active {
+    background-color: var(--color-selected);
+}
+
+.primary:active {
+    background-color: var(--color-accent-pressed);
+}
+
+.irreversible:active {
+    background-color: var(--color-header);
+}
+
+.chosen, SquareButton:checked, SvgSquareButton:checked, Tile:checked {
+    background-color: var(--color-header);
+    color: var(--color-on-header);
+}
+
+.chosen:active {
+    background-color: var(--color-accent-pressed);
+}
+
+SquareButton:disabled, SvgSquareButton:disabled {
+    background-color: var(--color-disabled);
+    color: var(--color-on-disabled);
+}
+
+SquareButton, SvgSquareButton {
+    min-width: var(--button);
+    min-height: var(--button);
+    padding: calc(var(--gap) / 2) var(--text-body);
+    gap: calc(var(--gap) / 2);
+}
+
+SquareButton:empty, SvgSquareButton:empty {
+    padding: calc(var(--gap) / 2) calc(var(--gap) / 2);
+}
+
+/* photo, note, badge: see TileCSSHandler */
+Tile {
+    min-width: calc(3 * var(--finger));
+    min-height: var(--tile);
+    padding: calc(var(--gap) / 3) calc(var(--gap) * 2 / 3);
+    min-font-size: var(--text-caption);
+    photo: 40% 55% 0.6 0.5 var(--color-on-header);
+    note: var(--color-card) var(--color-text) var(--color-danger) var(--font-strong);
+    badge: var(--color-accent) var(--color-on-accent) var(--font-strong) var(--text-caption) calc(var(--text-caption) / 3) 2px;
+}
+
+Tile:disabled {
+    background-color: var(--color-surface);
+    color: var(--color-on-disabled);
+}

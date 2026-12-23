@@ -1,0 +1,92 @@
+# Cyan Kitty
+
+SWT components for touch terminals. Sizes come from the finger, colours from their meaning, and every
+component is tested in a running program.
+
+Java 8, Windows x64, SWT 4.9. Early work. Changes: [CHANGELOG.md](CHANGELOG.md).
+
+## Modules
+
+| Module | What |
+|---|---|
+| `cyankitty-theme` | the CSS engine, the theme and its values; sizes are computed from the screen and the finger |
+| `cyankitty-components` | buttons, tiles, layouts, viewers, notifications, toasts |
+| `cyankitty-swtbot` | drives a live SWT program over local HTTP: a server inside it, a Playwright-like client, scenario files |
+| `cyankitty-gallery` | the buttons and tiles in every variant on one page, runs on its own |
+| `cyankitty-test` | UI tests: start the gallery in its own JVM and press what a person would press |
+
+The library does not read settings and does not know the program's data. The program calibrates the finger and
+passes it in, with a style sheet of its own if it has one.
+
+```java
+Styles.use(Theme.builder(display)       // once, before the first window
+        .screen(1920, 1080)
+        .finger(67)                     // pixels
+        .external(Paths.get("conf/theme.css"))
+        .build());
+
+SquareButton pay = new SquareButton(parent, SWT.CENTER);
+pay.setText("Pay");
+WidgetElement.setCSSClass(pay, "primary");
+pay.addListener(SWT.Selection, e -> pay());
+
+Styles.apply(shell);                    // after the controls are made
+```
+
+A toggle does not flip itself: its listener calls `setSelection`.
+
+## Style sheets
+
+- `ua/wildwinner/cyankitty/theme/theme.css` - every value, as variables: `--color-accent`, `--text-body`, `--finger`.
+- `ua/wildwinner/cyankitty/theme/components.css` - the looks, made of those variables.
+- The program's own theme overrides single values; a missing or broken one is taken from the library.
+
+```css
+:root { --color-accent: #0067C0; }
+.pay { background-color: var(--color-accent); min-height: calc(var(--finger) * 1.5); }
+```
+
+Java code holds no colours, fonts or sizes; `NoHardcodeTest` watches that. A component can do everything it
+reasonably may, the design system only picks from it.
+
+## Build
+
+```
+./gradlew test                        all tests; needs a Windows session, moves no mouse and takes no focus
+./gradlew :cyankitty-gallery:run      the gallery
+  -Dgallery.screen=1024x768 -Dgallery.finger=40    as on that terminal
+  -Dswtbot.control=true                            with the test bridge on port 7077
+git config core.hooksPath hooks       once per checkout: no commit of code without a new version
+./gradlew publishToMavenLocal         for programs that take it from the local Maven repository
+```
+
+No jars are kept here: SWT and JFace come from Maven Central, SWTBot from its Eclipse release site.
+
+## A component is done when
+
+1. its colours, fonts and sizes come from the style sheets;
+2. a unit test paints every state and compares it with the role, and checks finger, keyboard, disabled and
+   the listener that disposes it;
+3. it is in the gallery in every variant;
+4. a UI test presses it there, on small and large terminals;
+5. a bug found by eye first becomes a failing test, then a fix, then a line below.
+
+## What SWT taught us
+
+- `GC` measures text differently once antialiasing is on (GDI+ against GDI). Measure and draw text in the
+  same mode, or a button cuts its own label.
+- `new GC(image)` has the system font, a paint listener's `GC` has the control's. A test that paints into an
+  image must set the font itself.
+- `SWT.BOLD` is weight 700. Semibold 600 is the family `Segoe UI Semibold`.
+- Smooth corners are the dearest part of painting: draw the shape once and copy it.
+- Windows does not paint a window that lies off the desktop. A speed test there measures nothing: count the paints.
+- Font height is in points: pixels x 72 / DPI.
+
+## Not checked yet
+
+Windows scale 125% and 150%, 32-bit SWT, a real touch screen, Windows other than 10.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). One file is under the Apache License 2.0, see [LICENSE-APACHE](LICENSE-APACHE):
+`BaseSquareButton`, changed from the SquareButton of Strategic Network Applications.
