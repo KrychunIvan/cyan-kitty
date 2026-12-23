@@ -1,10 +1,11 @@
 package ua.wildwinner.cyankitty.tiles;
 
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Control;
 
 import java.util.*;
 
-public class CachedTilesViewer extends TilesViewer {
+public class CachedTilesViewer<C extends Control> extends TilesViewer<C> {
     private Map<Object, List<Composite>> memo = new HashMap<>();
 
     public CachedTilesViewer(Composite parent, int style) {

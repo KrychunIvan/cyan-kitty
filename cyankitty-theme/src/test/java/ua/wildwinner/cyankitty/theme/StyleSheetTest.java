@@ -83,7 +83,7 @@ class StyleSheetTest {
     void mediaQueriesLookAtTheScreen(String query, boolean matches) {
         assertEquals(matches ? "2px" : "1px",
                 sheet(":root { --a: 1px; } @media " + query + " { :root { --a: 2px; } }").getVariable("--a"));
-        assertEquals(matches ? "Tile { width: 1px;}" : "", rules("@media " + query + " { Tile { width: 1px; } }"));
+        assertEquals(matches ? "PhotoButton { width: 1px;}" : "", rules("@media " + query + " { PhotoButton { width: 1px; } }"));
     }
 
     @Test

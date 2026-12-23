@@ -98,10 +98,13 @@ public final class Styles {
 
     /** By two values of the theme, "font" and "text.body". */
     public static Font font(String familyKey, String sizeKey) {
-        String family = getTheme().token(familyKey)
-                .orElseThrow(() -> new IllegalArgumentException("The theme has no " + familyKey));
+        return font(family(familyKey), pixels(sizeKey), SWT.NORMAL);
+    }
 
-        return font(family.replaceAll("['\"]", ""), pixels(sizeKey), SWT.NORMAL);
+    public static String family(String key) {
+        return getTheme().token(key)
+                .orElseThrow(() -> new IllegalArgumentException("The theme has no " + key))
+                .replaceAll("['\"]", "");
     }
 
     /** Belongs to the registry of JFace, don't dispose it. */

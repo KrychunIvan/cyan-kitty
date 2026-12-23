@@ -4,7 +4,7 @@ import ua.wildwinner.cyankitty.theme.Styles;
 import org.eclipse.swt.widgets.Display;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ua.wildwinner.cyankitty.helper.SwtThreadHelper;
+import ua.wildwinner.cyankitty.support.SwtThreadHelper;
 import ua.wildwinner.cyankitty.notification.model.MergeStrategy;
 import ua.wildwinner.cyankitty.notification.model.Notification;
 import ua.wildwinner.cyankitty.notification.model.NotificationGroup;

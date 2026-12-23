@@ -3,16 +3,19 @@
 SWT components for touch terminals. Sizes come from the finger, colours from their meaning, and every
 component is tested in a running program.
 
-Java 8, Windows x64, SWT 4.9. Early work. Changes: [CHANGELOG.md](CHANGELOG.md).
+The project is new, the code is not: it has been growing since 2019 inside restaurant point-of-sale programs
+and is gathered here as a library of its own.
+
+Java 8, Windows x64, SWT 4.9. While the version is 0.x, names may still change. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Modules
 
 | Module | What |
 |---|---|
 | `cyankitty-theme` | the CSS engine, the theme and its values; sizes are computed from the screen and the finger |
-| `cyankitty-components` | buttons, tiles, layouts, viewers, notifications, toasts |
+| `cyankitty-components` | buttons, `Card<T>` for the data of one object, a paged tiles viewer for any controls, layouts, notifications, toasts |
 | `cyankitty-swtbot` | drives a live SWT program over local HTTP: a server inside it, a Playwright-like client, scenario files |
-| `cyankitty-gallery` | the buttons and tiles in every variant on one page, runs on its own |
+| `cyankitty-gallery` | the buttons and cards in every variant on one page, runs on its own |
 | `cyankitty-test` | UI tests: start the gallery in its own JVM and press what a person would press |
 
 The library does not read settings and does not know the program's data. The program calibrates the finger and
@@ -80,6 +83,7 @@ No jars are kept here: SWT and JFace come from Maven Central, SWTBot from its Ec
 - `SWT.BOLD` is weight 700. Semibold 600 is the family `Segoe UI Semibold`.
 - Smooth corners are the dearest part of painting: draw the shape once and copy it.
 - Windows does not paint a window that lies off the desktop. A speed test there measures nothing: count the paints.
+- `setRedraw(false)` and `setRedraw(true)` cost far more than the `setFont` between them.
 - Font height is in points: pixels x 72 / DPI.
 
 ## Not checked yet

@@ -135,4 +135,22 @@ class StylesTest {
         assertEquals(-21, Styles.font("Arial", 21, SWT.NORMAL).getFontData()[0].data.lfHeight);
         assertEquals("Segoe UI", Styles.font("font", "text.body").getFontData()[0].getName());
     }
+
+    /** Switching the painting of a control off and on is the dearest call there is while styling. */
+    @Test
+    void theFontIsSetWithoutStoppingThePainting() {
+        shell.setLayoutDeferred(true); // when the Eclipse handler does it
+        int[] calls = {0};
+        Composite composite = new Composite(shell, SWT.NONE) {
+            @Override
+            public void setRedraw(boolean redraw) {
+                calls[0]++;
+                super.setRedraw(redraw);
+            }
+        };
+        WidgetElement.setCSSClass(composite, "spy");
+        Styles.apply(shell, ".spy { font-family: 'Arial'; font-size: 21px; }");
+        assertEquals("Arial", composite.getFont().getFontData()[0].getName());
+        assertEquals(0, calls[0]);
+    }
 }

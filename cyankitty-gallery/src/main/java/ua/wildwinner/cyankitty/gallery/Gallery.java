@@ -5,7 +5,7 @@ import ua.wildwinner.cyankitty.squarebutton.SquareButton;
 import ua.wildwinner.cyankitty.swtbot.server.SwtBotControlServer;
 import ua.wildwinner.cyankitty.theme.Styles;
 import ua.wildwinner.cyankitty.theme.Theme;
-import ua.wildwinner.cyankitty.tiles.Tile;
+import ua.wildwinner.cyankitty.photobutton.PhotoButton;
 import org.eclipse.e4.ui.css.swt.dom.WidgetElement;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.ScrolledComposite;
@@ -23,7 +23,7 @@ import org.eclipse.swt.widgets.Shell;
 import java.io.IOException;
 
 /**
- * The buttons and the tiles in every variant, on one page: the stand of the UI tests.
+ * The buttons and the cards in every variant, on one page: the stand of the UI tests.
  * {@code -Dgallery.screen=1920x1080 -Dgallery.finger=67}: the terminal to look like.
  * {@code -Dgallery.offscreen=true}: for tests, does not show up on the desktop or take the focus.
  * {@code -Dswtbot.control=true}: open the test bridge.
@@ -43,7 +43,8 @@ public final class Gallery {
         page = new Composite(scroll, SWT.NONE);
         page.setLayout(new GridLayout());
         buttons();
-        tiles();
+        photoButtons();
+        cards();
         Styles.apply(shell, Gallery.class.getClassLoader(), "ua/wildwinner/cyankitty/gallery/gallery.css");
         page.pack();
         scroll.setContent(page);
@@ -120,54 +121,71 @@ public final class Gallery {
         button(others, SWT.NONE, "warning", "Own style");
     }
 
-    private void tiles() {
-        Composite levels = row("Tile: levels");
-        Tile kitchen = tile(levels, SWT.TOGGLE, "Kitchen");
+    private void photoButtons() {
+        Composite levels = row("PhotoButton: levels");
+        PhotoButton kitchen = photoButton(levels, SWT.TOGGLE, "Kitchen");
         WidgetElement.setCSSClass(kitchen, "super-group");
         kitchen.setSelection(true);
-        Tile bar = tile(levels, SWT.TOGGLE, "Bar");
+        PhotoButton bar = photoButton(levels, SWT.TOGGLE, "Bar");
         WidgetElement.setCSSClass(bar, "super-group");
         bar.setPhoto(null);
-        WidgetElement.setCSSClass(tile(levels, SWT.NONE, "Salads"), "group");
-        tile(levels, SWT.NONE, "Steak").setNote("420.00");
+        WidgetElement.setCSSClass(photoButton(levels, SWT.NONE, "Salads"), "group");
+        photoButton(levels, SWT.NONE, "Steak").setNote("420.00");
 
-        Composite dishes = row("Tile: a dish");
-        Tile taken = tile(dishes, SWT.NONE, "Baked vegetables");
+        Composite dishes = row("PhotoButton: a dish");
+        PhotoButton taken = photoButton(dishes, SWT.NONE, "Baked vegetables");
         taken.setNote("120.00");
         taken.setBadge("2");
-        Tile stop = tile(dishes, SWT.NONE, "Mackerel with vegetables");
+        PhotoButton stop = photoButton(dishes, SWT.NONE, "Mackerel with vegetables");
         stop.setNote("Stop", true);
         stop.setEnabled(false);
-        Tile plain = tile(dishes, SWT.NONE, "Without a photo");
+        PhotoButton plain = photoButton(dishes, SWT.NONE, "Without a photo");
         plain.setPhoto(null);
         plain.setNote("280.00");
         plain.setBadge("12");
-        Tile longName = tile(dishes, SWT.NONE, "Potatoes baked with bacon, onions and rosemary");
+        PhotoButton longName = photoButton(dishes, SWT.NONE, "Potatoes baked with bacon, onions and rosemary");
         longName.setNote("95.00");
-        Tile labelled = tile(dishes, SWT.NONE, "Price on the photo");
+        PhotoButton labelled = photoButton(dishes, SWT.NONE, "Price on the photo");
         labelled.setNote("95.00");
         labelled.setNoteOnPhoto(true);
 
-        Composite photos = row("Tile: photo");
-        tile(photos, SWT.NONE, "On the right").setPhoto(picture(), SWT.RIGHT);
-        tile(photos, SWT.NONE, "Above").setPhoto(picture(), SWT.TOP);
-        tile(photos, SWT.NONE, "Below").setPhoto(picture(), SWT.BOTTOM);
-        Tile whole = tile(photos, SWT.NONE, "Whole tile");
+        Composite photos = row("PhotoButton: photo");
+        photoButton(photos, SWT.NONE, "On the right").setPhoto(picture(), SWT.RIGHT);
+        photoButton(photos, SWT.NONE, "Above").setPhoto(picture(), SWT.TOP);
+        photoButton(photos, SWT.NONE, "Below").setPhoto(picture(), SWT.BOTTOM);
+        PhotoButton whole = photoButton(photos, SWT.NONE, "Whole button");
         whole.setPhoto(picture(), SWT.FILL);
         whole.setNote("310.00");
         whole.setBadge("1");
     }
 
-    private Tile tile(Composite row, int style, String text) {
-        Tile tile = new Tile(row, style);
-        tile.setText(text);
-        tile.setPhoto(picture());
-        tile.addListener(SWT.Selection, e -> {
-            tile.setSelection(!tile.getSelection());
-            say(tile.getText());
+    private void cards() {
+        Composite row = row("Card");
+        card(row, "No 47", "New", "Main street, 12");
+        card(row, "No 48", "Cooking", "Garden street, 7").selected.setValue(true);
+        card(row, "No 49", "Closed", "Self-pickup").setEnabled(false);
+    }
+
+    private OrderCard card(Composite row, String... order) {
+        OrderCard card = new OrderCard(row, order);
+        card.onTap(shown -> {
+            card.selected.setValue(!card.selected.getValue());
+            say(shown[0]);
         });
 
-        return tile;
+        return card;
+    }
+
+    private PhotoButton photoButton(Composite row, int style, String text) {
+        PhotoButton button = new PhotoButton(row, style);
+        button.setText(text);
+        button.setPhoto(picture());
+        button.addListener(SWT.Selection, e -> {
+            button.setSelection(!button.getSelection());
+            say(button.getText());
+        });
+
+        return button;
     }
 
     private void say(String text) {

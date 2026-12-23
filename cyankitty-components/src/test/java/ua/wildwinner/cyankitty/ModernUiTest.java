@@ -1,6 +1,6 @@
 package ua.wildwinner.cyankitty;
 
-import ua.wildwinner.cyankitty.builder.FormDataUtils;
+import ua.wildwinner.cyankitty.support.FormDataUtils;
 import ua.wildwinner.cyankitty.notification.Notifications;
 import ua.wildwinner.cyankitty.notification.model.NotificationGroup;
 import ua.wildwinner.cyankitty.notification.model.NotificationStyle;
@@ -10,7 +10,7 @@ import ua.wildwinner.cyankitty.svg.SvgSquareButton;
 import ua.wildwinner.cyankitty.svg.SvgSquareButtonFactory;
 import ua.wildwinner.cyankitty.theme.Styles;
 import ua.wildwinner.cyankitty.theme.Theme;
-import ua.wildwinner.cyankitty.tiles.Tile;
+import ua.wildwinner.cyankitty.photobutton.PhotoButton;
 import ua.wildwinner.cyankitty.tiles.TilesViewer;
 import ua.wildwinner.cyankitty.toast.Toasts;
 import org.eclipse.jface.viewers.ArrayContentProvider;
@@ -23,6 +23,7 @@ import org.eclipse.swt.widgets.*;
 import org.junit.jupiter.api.*;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.stream.IntStream;
 
@@ -74,13 +75,13 @@ class ModernUiTest {
 
     @Test
     void theTilesViewerMakesPages() {
-        TilesViewer viewer = new TilesViewer(shell, SWT.NONE);
+        TilesViewer<PhotoButton> viewer = new TilesViewer<>(shell, SWT.NONE);
         shell.setSize(900, 700);
         shell.notifyListeners(SWT.Resize, new Event());
         viewer.setRowCount(2);
         viewer.setContentProvider(ArrayContentProvider.getInstance());
         viewer.setLabelProvider(new LabelProvider());
-        viewer.setControlProvider((parent, data) -> new Tile(parent, SWT.NONE));
+        viewer.setControlProvider((parent, data) -> new PhotoButton(parent, SWT.NONE));
         viewer.setInput(IntStream.range(0, 40).mapToObj(i -> "Dish number " + i).toArray());
         assertEquals(40, viewer.getControls().size());
         assertTrue(viewer.getItemCount() > 1);
@@ -121,6 +122,34 @@ class ModernUiTest {
         assertNotNull(getClass().getResource(error.getSvgIconPath()));
         assertEquals(error.getBodyColor(), NotificationStyle.builder().build().getBodyColor());
         assertFalse(NotificationType.INFO.displayName().isEmpty());
+    }
+
+    @Test
+    void notificationsSpeakTheLanguageOfTheProgram() {
+        Locale before = Locale.getDefault();
+        try {
+            assertEquals("Error", errorIn("en"));
+            assertEquals("\u041e\u0448\u0438\u0431\u043a\u0430", errorIn("ru"));
+            assertEquals("\u041f\u043e\u043c\u0438\u043b\u043a\u0430", errorIn("uk"));
+            assertEquals("Error", errorIn("de"), "English when there is no translation");
+        } finally {
+            Locale.setDefault(before);
+        }
+    }
+
+    private String errorIn(String language) {
+        Locale.setDefault(new Locale(language));
+
+        return NotificationType.ERROR.displayName();
+    }
+
+    @Test
+    void aProgramMayRecolourNotifications() {
+        Theme before = Styles.getTheme();
+        Styles.use(Theme.builder(display).external(":root { --color-notification-error: #123456; }").build());
+        assertEquals(new RGB(0x12, 0x34, 0x56), NotificationType.ERROR.getStyle().getAccentColor());
+        assertEquals(Styles.color("color.accent").getRGB(), NotificationType.INFO.getStyle().getAccentColor());
+        Styles.use(before);
     }
 
     @Test

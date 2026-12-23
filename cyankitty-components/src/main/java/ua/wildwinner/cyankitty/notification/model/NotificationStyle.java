@@ -1,18 +1,8 @@
 package ua.wildwinner.cyankitty.notification.model;
 
-import ua.wildwinner.cyankitty.theme.Styles;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.RGB;
-import org.slf4j.LoggerFactory;
-
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Consumer;
+import ua.wildwinner.cyankitty.theme.Styles;
 
 /**
  * Style configuration for a notification type: colors, fonts, and SVG icon.
@@ -111,102 +101,20 @@ public final class NotificationStyle {
                 .bodyFont(info.bodyFont);
     }
 
-    /**
-     * Loads notification styling from {@code notification.css} classpath resource.
-     * Looks for a block matching {@code .notification-{typeId} { ... }}.
-     * Custom CSS properties supported: {@code --accent-color}, {@code --title-color},
-     * {@code --body-color}, {@code --close-color}, {@code --close-hover-color},
-     * {@code --title-font}, {@code --body-font}, {@code --icon-path}.
-     *
-     * @return parsed style, or {@code null} if the resource is absent or the block is not found
-     */
-    public static NotificationStyle fromCss(String typeId) {
-        try {
-            String css = loadCssResource();
-            if (css == null) return null;
-            return parseTypeBlock(css, typeId);
-        } catch (Exception e) {
-            LoggerFactory.getLogger(NotificationStyle.class)
-                    .warn("Failed to load notification CSS for type '{}': {}", typeId, e.getMessage());
-            return null;
-        }
-    }
+    /** The colours and fonts are the variables {@code --color-notification-*} and {@code --notification-*font} of the theme. */
+    static NotificationStyle fromTheme(String typeId) {
+        int size = Styles.pixels("text.body");
 
-    private static String loadCssResource() throws IOException {
-        InputStream is = NotificationStyle.class.getResourceAsStream("/ua/wildwinner/cyankitty/css/notification.css");
-        if (is == null) return null;
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                sb.append(line).append('\n');
-            }
-            return Styles.of(sb.toString());
-        }
-    }
-
-    private static NotificationStyle parseTypeBlock(String css, String typeId) {
-        String selector = ".notification-" + typeId;
-        int selectorPos = css.indexOf(selector);
-        if (selectorPos < 0) return null;
-
-        int braceOpen = css.indexOf('{', selectorPos);
-        int braceClose = css.indexOf('}', braceOpen);
-        if (braceOpen < 0 || braceClose < 0) return null;
-
-        Map<String, String> props = new HashMap<>();
-        for (String line : css.substring(braceOpen + 1, braceClose).split(";")) {
-            line = line.trim();
-            int colon = line.indexOf(':');
-            if (colon < 0) continue;
-            String key = line.substring(0, colon).trim();
-            String val = line.substring(colon + 1).trim();
-            if (!key.isEmpty() && !val.isEmpty()) props.put(key, val);
-        }
-        if (props.isEmpty()) return null;
-
-        Builder b = new Builder();
-        applyColor(props, "--accent-color", b::accentColor);
-        applyColor(props, "--title-color", b::titleColor);
-        applyColor(props, "--body-color", b::bodyColor);
-        applyColor(props, "--close-color", b::closeColor);
-        applyColor(props, "--close-hover-color", b::closeHoverColor);
-        applyFont(props, "--title-font", b::titleFont);
-        applyFont(props, "--body-font", b::bodyFont);
-        String iconPath = props.get("--icon-path");
-        if (iconPath != null) b.svgIconPath(iconPath);
-        return b.build();
-    }
-
-    private static void applyColor(Map<String, String> props, String key, Consumer<RGB> setter) {
-        String val = props.get(key);
-        if (val == null || !val.startsWith("#") || val.length() != 7) return;
-        try {
-            int hex = Integer.parseInt(val.substring(1), 16);
-            setter.accept(new RGB((hex >> 16) & 0xFF, (hex >> 8) & 0xFF, hex & 0xFF));
-        } catch (NumberFormatException e) {
-            LoggerFactory.getLogger(NotificationStyle.class).warn("Invalid color '{}': {}", key, val);
-        }
-    }
-
-    private static void applyFont(Map<String, String> props, String key, Consumer<FontSpec> setter) {
-        String val = props.get(key);
-        if (val == null) return;
-        String[] parts = val.split(",");
-        if (parts.length < 2) return;
-        try {
-            String name = parts[0].trim().replace("'", "");
-            int size = Integer.parseInt(parts[1].trim().replace("px", ""));
-            int style = SWT.NORMAL;
-            if (parts.length > 2) {
-                String s = parts[2].trim().toLowerCase();
-                if (s.contains("bold")) style |= SWT.BOLD;
-                if (s.contains("italic")) style |= SWT.ITALIC;
-            }
-            setter.accept(new FontSpec(name, size, style));
-        } catch (NumberFormatException e) {
-            LoggerFactory.getLogger(NotificationStyle.class).warn("Invalid font '{}': {}", key, val);
-        }
+        return new Builder()
+                .accentColor(Styles.color("color.notification." + typeId).getRGB())
+                .titleColor(Styles.color("color.notification.title").getRGB())
+                .bodyColor(Styles.color("color.notification.text").getRGB())
+                .closeColor(Styles.color("color.notification.close").getRGB())
+                .closeHoverColor(Styles.color("color.notification.close.hover").getRGB())
+                .titleFont(new FontSpec(Styles.family("notification.title.font"), size, SWT.NORMAL))
+                .bodyFont(new FontSpec(Styles.family("notification.font"), size, SWT.NORMAL))
+                .svgIconPath("/ua/wildwinner/cyankitty/notification/" + typeId + ".svg")
+                .build();
     }
 
     public static final class Builder {

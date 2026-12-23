@@ -6,7 +6,7 @@ import io.reactivex.disposables.Disposable;
 import io.reactivex.subjects.PublishSubject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ua.wildwinner.cyankitty.helper.SwtThreadHelper;
+import ua.wildwinner.cyankitty.support.SwtThreadHelper;
 
 import java.util.*;
 import java.util.concurrent.TimeUnit;

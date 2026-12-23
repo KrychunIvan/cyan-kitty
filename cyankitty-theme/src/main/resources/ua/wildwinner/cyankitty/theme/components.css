@@ -7,7 +7,7 @@
 
 /* ---- everything that is pressed ---- */
 
-SquareButton, SvgSquareButton, Tile {
+SquareButton, SvgSquareButton, PhotoButton {
     background-color: var(--color-card);
     color: var(--color-text);
     font-family: var(--font);
@@ -50,7 +50,7 @@ SquareButton, SvgSquareButton, Tile {
     font-family: var(--font-strong);
 }
 
-SquareButton:active, SvgSquareButton:active, Tile:active {
+SquareButton:active, SvgSquareButton:active, PhotoButton:active {
     background-color: var(--color-selected);
 }
 
@@ -62,7 +62,7 @@ SquareButton:active, SvgSquareButton:active, Tile:active {
     background-color: var(--color-header);
 }
 
-.chosen, SquareButton:checked, SvgSquareButton:checked, Tile:checked {
+.chosen, SquareButton:checked, SvgSquareButton:checked, PhotoButton:checked {
     background-color: var(--color-header);
     color: var(--color-on-header);
 }
@@ -87,8 +87,8 @@ SquareButton:empty, SvgSquareButton:empty {
     padding: calc(var(--gap) / 2) calc(var(--gap) / 2);
 }
 
-/* photo, note, badge: see TileCSSHandler */
-Tile {
+/* photo, note, badge: see PhotoButtonCSSHandler */
+PhotoButton {
     min-width: calc(3 * var(--finger));
     min-height: var(--tile);
     padding: calc(var(--gap) / 3) calc(var(--gap) * 2 / 3);
@@ -98,7 +98,42 @@ Tile {
     badge: var(--color-accent) var(--color-on-accent) var(--font-strong) var(--text-caption) calc(var(--text-caption) / 3) 2px;
 }
 
-Tile:disabled {
+PhotoButton:disabled {
     background-color: var(--color-surface);
+    color: var(--color-on-disabled);
+}
+
+/* ---- a container for the data of one object ---- */
+
+Card {
+    background-color: var(--color-card);
+    border-color: var(--color-border);
+    border-width: 0;
+    border-radius: var(--radius);
+    padding: var(--margin);
+    min-width: var(--button);
+    min-height: var(--button);
+}
+
+Card Label {
+    font-family: var(--font);
+    font-size: var(--text-body);
+    color: var(--color-text);
+}
+
+Card:active {
+    background-color: var(--color-selected);
+}
+
+Card:checked {
+    border-color: var(--color-accent);
+    border-width: 2px;
+}
+
+Card:disabled {
+    background-color: var(--color-disabled);
+}
+
+Card:disabled Label {
     color: var(--color-on-disabled);
 }

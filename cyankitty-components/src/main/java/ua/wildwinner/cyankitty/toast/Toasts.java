@@ -4,7 +4,7 @@ import io.reactivex.Observable;
 import org.eclipse.swt.widgets.Display;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ua.wildwinner.cyankitty.helper.SwtThreadHelper;
+import ua.wildwinner.cyankitty.support.SwtThreadHelper;
 
 /**
  * Toast facade (entry point).

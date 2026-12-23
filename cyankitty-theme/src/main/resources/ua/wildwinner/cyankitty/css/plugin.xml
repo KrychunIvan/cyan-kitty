@@ -23,6 +23,10 @@
             <widget class="ua.wildwinner.cyankitty.squarebutton.BaseSquareButton"/>
         </provider>
 
+        <provider class="ua.wildwinner.cyankitty.css.card.CardElementProvider">
+            <widget class="ua.wildwinner.cyankitty.card.Card"/>
+        </provider>
+
         <provider class="ua.wildwinner.cyankitty.css.roundedswitch.RoundedSwitchElementProvider">
             <widget class="org.eclipse.nebula.widgets.roundedswitch.RoundedSwitch"/>
         </provider>
@@ -74,7 +78,7 @@
         <handler
                 adapter="ua.wildwinner.cyankitty.css.squarebutton.SquareButtonElementAdapter"
                 composite="true"
-                handler="ua.wildwinner.cyankitty.css.squarebutton.TileCSSHandler">
+                handler="ua.wildwinner.cyankitty.css.photobutton.PhotoButtonCSSHandler">
             <property-name name="min-font-size"/>
             <property-name name="photo"/>
             <property-name name="note"/>
@@ -92,6 +96,17 @@
         </handler>
 
         <handler
+                adapter="ua.wildwinner.cyankitty.css.card.CardElementAdapter"
+                composite="true"
+                handler="ua.wildwinner.cyankitty.css.card.CardCSSHandler">
+            <property-name name="border-color"/>
+            <property-name name="border-width"/>
+            <property-name name="border-radius"/>
+            <property-name name="min-width"/>
+            <property-name name="min-height"/>
+        </handler>
+
+        <handler
                 adapter="ua.wildwinner.cyankitty.css.roundedswitch.RoundedSwitchElementAdapter"
                 composite="true"
                 handler="ua.wildwinner.cyankitty.css.roundedswitch.RoundedSwitchCSSHandler">
@@ -103,7 +118,7 @@
         <handler
                 adapter="ua.wildwinner.cyankitty.css.squarebutton.SquareButtonElementAdapter"
                 composite="true"
-                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyFontSWTHandler">
+                handler="ua.wildwinner.cyankitty.css.FontCSSHandler">
             <property-name name="font"/>
             <property-name name="font-family"/>
             <property-name name="font-size"/>
@@ -180,7 +195,7 @@
         <handler
                 adapter="org.eclipse.e4.ui.css.swt.dom.ControlElement"
                 composite="true"
-                handler="org.eclipse.e4.ui.css.swt.properties.css2.CSSPropertyFontSWTHandler">
+                handler="ua.wildwinner.cyankitty.css.FontCSSHandler">
             <property-name name="font"/>
             <property-name name="font-family"/>
             <property-name name="font-size"/>

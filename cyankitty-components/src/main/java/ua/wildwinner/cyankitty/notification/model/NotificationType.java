@@ -29,7 +29,7 @@ public interface NotificationType {
 
         @Override
         public NotificationStyle getStyle() {
-            return NotificationStyle.fromCss("info");
+            return NotificationStyle.fromTheme("info");
         }
     }
 
@@ -46,7 +46,7 @@ public interface NotificationType {
 
         @Override
         public NotificationStyle getStyle() {
-            return NotificationStyle.fromCss("warning");
+            return NotificationStyle.fromTheme("warning");
         }
     }
 
@@ -63,7 +63,7 @@ public interface NotificationType {
 
         @Override
         public NotificationStyle getStyle() {
-            return NotificationStyle.fromCss("error");
+            return NotificationStyle.fromTheme("error");
         }
     }
 }

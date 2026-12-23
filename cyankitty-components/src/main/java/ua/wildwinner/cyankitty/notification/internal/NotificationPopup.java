@@ -14,7 +14,7 @@ import org.eclipse.swt.layout.FormLayout;
 import org.eclipse.swt.widgets.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ua.wildwinner.cyankitty.builder.FormDataUtils;
+import ua.wildwinner.cyankitty.support.FormDataUtils;
 import ua.wildwinner.cyankitty.notification.model.Notification;
 import ua.wildwinner.cyankitty.notification.model.NotificationStyle;
 import ua.wildwinner.cyankitty.notification.model.NotificationType;

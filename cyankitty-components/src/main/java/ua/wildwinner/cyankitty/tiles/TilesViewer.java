@@ -10,25 +10,28 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Widget;
 import ua.wildwinner.cyankitty.squarebutton.SquareButton;
-import ua.wildwinner.cyankitty.builder.FormDataUtils;
+import ua.wildwinner.cyankitty.support.FormDataUtils;
 import ua.wildwinner.cyankitty.theme.Styles;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
-public class TilesViewer extends Viewer {
+/**
+ * Lays controls out as tiles, by rows and pages. Any control will do; the texts of the label provider go to buttons,
+ * others show their data themselves.
+ */
+public class TilesViewer<C extends Control> extends Viewer {
     private Composite parent;
     private Composite container;
 
     private Object input = null;
     private IStructuredContentProvider contentProvider;
-    private ControlProvider controlProvider;
+    private ControlProvider<? extends C> controlProvider;
     private ILabelProvider labelProvider;
 
     private StackLayout stackLayout;
 
     protected List<Composite> subPanels = new ArrayList<>();
-    private List<SquareButton> controls;
+    private List<C> controls = new ArrayList<>();
 
     private int fingerSize = Styles.pixels("tile");
     private int padding = Styles.pixels("gap");
@@ -195,13 +198,17 @@ public class TilesViewer extends Viewer {
         int maxWidthOfCurrentRow = 0;
         int rowsCount = 0;
         List<List<Control>> rows = new ArrayList<>();
+        List<C> created = new ArrayList<>();
         rows.add(new ArrayList<>());
         List<Control> buttons = rows.get(rowsCount);
         for (Object inputItem : contentProvider.getElements(input)) {
-            SquareButton button = controlProvider.createControl(container, inputItem);
-            button.setText(smartString(button, labelProvider.getText(inputItem)));
+            C button = controlProvider.createControl(container, inputItem);
+            created.add(button);
+            if (button instanceof SquareButton) {
+                setText((SquareButton) button, labelProvider.getText(inputItem));
+            }
             buttons.add(button);
-            int buttonTextWidth = Math.max(getTextWidth(button), fingerSize);
+            int buttonTextWidth = Math.max(getWidth(button), fingerSize);
             int maxWidthTemp = maxWidthOfCurrentRow;
             if (maxWidthOfCurrentRow < buttonTextWidth) {
                 maxWidthOfCurrentRow = buttonTextWidth;
@@ -218,12 +225,18 @@ public class TilesViewer extends Viewer {
         resize(buttons, maxWidthOfCurrentRow);
         rows.removeIf(List::isEmpty);
 
-        controls = rows.stream()
-                .flatMap(Collection::stream)
-                .map(control -> (SquareButton) control)
-                .collect(Collectors.toList());
+        controls = created;
 
         return rows;
+    }
+
+    private void setText(SquareButton button, String text) {
+        button.setText(smartString(button, text));
+    }
+
+    private int getWidth(Control control) {
+        return control instanceof SquareButton ? getTextWidth((SquareButton) control)
+                : control.computeSize(SWT.DEFAULT, SWT.DEFAULT).x;
     }
 
     private String smartString(SquareButton button, String text) {
@@ -312,7 +325,7 @@ public class TilesViewer extends Viewer {
         return size;
     }
 
-    public List<SquareButton> getControls() {
+    public List<C> getControls() {
         return Collections.unmodifiableList(controls);
     }
 
@@ -360,7 +373,7 @@ public class TilesViewer extends Viewer {
         this.contentProvider = provider;
     }
 
-    public void setControlProvider(ControlProvider controlProvider) {
+    public void setControlProvider(ControlProvider<? extends C> controlProvider) {
         this.controlProvider = controlProvider;
     }
 

@@ -330,4 +330,11 @@ class SquareButtonTest {
             }
         }
     }
+
+    @Test
+    void theFontOfAStateDoesNotLeakIntoTheRest() {
+        SquareButton button = new SquareButton(shell, SWT.NONE);
+        Styles.apply(button, "SquareButton:hover { font-weight: bold; font-style: italic; }");
+        assertEquals(SWT.NORMAL, button.getFont().getFontData()[0].getStyle());
+    }
 }

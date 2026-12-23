@@ -81,6 +81,15 @@
     --notification-width: calc(20 * var(--text-body));
     --notification-min-height: calc(4 * var(--text-body));
     --notification-stripe: calc(2 * var(--icon));
+    --color-notification-info: var(--color-accent);
+    --color-notification-warning: var(--color-warning);
+    --color-notification-error: var(--color-danger);
+    --color-notification-title: var(--color-text);
+    --notification-title-font: var(--font-strong);
+    --color-notification-text: var(--color-text-secondary);
+    --notification-font: var(--font);
+    --color-notification-close: var(--color-text-secondary);
+    --color-notification-close-hover: var(--color-text);
 }
 
 /* few fingers fit in height: the pay button gives way to the content */

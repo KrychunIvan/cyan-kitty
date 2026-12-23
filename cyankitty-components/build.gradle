@@ -8,4 +8,6 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok:1.18.20'
     testImplementation rootProject.ext.swt(dependencies)
     testImplementation 'org.slf4j:slf4j-simple:1.7.25'
+    testCompileOnly 'org.projectlombok:lombok:1.18.20'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.20'
 }
