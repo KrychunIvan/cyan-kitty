@@ -67,7 +67,7 @@ class ButtonGalleryTest {
     void opensOnOtherTerminals(String terminal) throws Exception {
         String[] parts = terminal.split("/");
         try (GalleryApp other = new GalleryApp(parts[0], Integer.parseInt(parts[1]))) {
-            assertThat(other.page.locator("SquareButton")).hasCount(32 + 13 + 1 + 8);
+            assertThat(other.page.locator("SquareButton")).hasCount(32 + 13 + 1 + 8 + 7);
             String name = "buttons-" + parts[0] + "-" + parts[1];
             other.screenshot(name);
             assertTrue(Files.size(Paths.get("build", "gallery", name + ".png")) > 0);

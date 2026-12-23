@@ -65,6 +65,34 @@ class DialogGalleryTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"1920x1080/67", "1024x768/40"})
+    void waitingAndRangesWork(String terminal) throws Exception {
+        String[] parts = terminal.split("/");
+        try (GalleryApp app = new GalleryApp(parts[0], Integer.parseInt(parts[1]))) {
+            String period = "Report for a period";
+            Locator dialog = open(app, "Period", period);
+            app.screenshot("dialog-period-" + parts[0]);
+            button(app, period, "OK").click();
+            dialog.waitForHidden(5_000);
+            String receipts = "Receipts by number";
+            dialog = open(app, "Receipts", receipts);
+            button(app, receipts, "OK").click();
+            dialog.waitForHidden(5_000);
+            assertThat(app.page.getByText("Pressed: receipts 1 - 1")).isVisible();
+            answer(app, "Colours", "Colours of the button", "Cancel");
+
+            app.page.locator("SquareButton").withText("Wait").click();
+            app.page.getByText("The Z report is being printed").waitFor(1_000);
+            app.screenshot("wait-" + parts[0]);
+            app.page.getByText("Pressed: printed").waitFor(5_000);
+
+            app.page.locator("SquareButton").withText("Next step").click();
+            app.screenshot("steps-" + parts[0]);
+            answer(app, "Refusal", "Error", "OK");
+        }
+    }
+
     private void answer(GalleryApp app, String button, String title, String answer) {
         Locator dialog = open(app, button, title);
         app.screenshot("dialog-" + button.toLowerCase());

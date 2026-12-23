@@ -83,6 +83,12 @@ public final class Styles {
             log.warn("The theme has no {}", key);
             return new RGB(0, 0, 0);
         });
+
+        return color(rgb);
+    }
+
+    /** For a colour chosen by the user. Belongs to the registry of JFace, don't dispose it. */
+    public static Color color(RGB rgb) {
         ColorRegistry registry = JFaceResources.getColorRegistry();
         String cacheKey = KEY_PREFIX + rgb;
         if (!registry.hasValueFor(cacheKey)) {

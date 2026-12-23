@@ -51,6 +51,41 @@ class SquareButtonTest {
         shell = new Shell(display);
     }
 
+    @Test
+    void anyButtonHasABadge() {
+        SquareButton button = button("", "Receipts");
+        button.setSize(button.computeSize(SWT.DEFAULT, SWT.DEFAULT));
+        int width = button.getSize().x;
+        RGB accent = Styles.color("color.accent").getRGB();
+        assertEquals(0, count(button, accent));
+        button.setBadge("3");
+        assertTrue(count(button, accent) > 50);
+        assertEquals(width, button.computeSize(SWT.DEFAULT, SWT.DEFAULT).x, "it lies over the button");
+        button.setBadge("");
+        assertEquals(0, count(button, accent));
+        assertThrows(IllegalArgumentException.class, () -> button.setBadge(null));
+    }
+
+    /** In the right upper quarter. */
+    private int count(SquareButton button, RGB color) {
+        Point size = button.getSize();
+        Image image = new Image(display, size.x, size.y);
+        Event event = new Event();
+        event.gc = new GC(image);
+        button.notifyListeners(SWT.Paint, event);
+        event.gc.dispose();
+        ImageData data = image.getImageData();
+        image.dispose();
+        int count = 0;
+        for (int y = 0; y < size.y / 2; y++) {
+            for (int x = size.x / 2; x < size.x; x++) {
+                count += data.palette.getRGB(data.getPixel(x, y)).equals(color) ? 1 : 0;
+            }
+        }
+
+        return count;
+    }
+
     private SquareButton button(String cssClass, String text) {
         return button(SWT.CENTER, cssClass, text);
     }

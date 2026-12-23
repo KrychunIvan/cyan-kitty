@@ -1,20 +1,26 @@
 package ua.wildwinner.cyankitty.dialog;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jface.window.IShellProvider;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Shell;
 
+import java.lang.reflect.InvocationTargetException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 /** Messages and questions, from any thread: a background one waits for the answer. */
+@Slf4j
 public final class Messages {
 
     private static IShellProvider shellProvider;
+    private static RelaxShell relaxShell;
 
     private Messages() {
     }
@@ -22,6 +28,56 @@ public final class Messages {
     /** Once, after the first window: over what to open. */
     public static void use(IShellProvider shellProvider) {
         Messages.shellProvider = shellProvider;
+    }
+
+    /** A failure hides it: it is over everything and would cover the message. */
+    public static void use(RelaxShell relaxShell) {
+        Messages.relaxShell = relaxShell;
+    }
+
+    /** Where it is known what has failed: the user reads the message, the cause goes to the log. */
+    public static void error(Throwable cause, String message) {
+        log.error(message, cause);
+        hideRelaxShell();
+        error(message);
+    }
+
+    /** The user reads what the exception says, and what its causes say; the log gets the trace. */
+    public static void handleException(Throwable e) {
+        handleException(null, e);
+    }
+
+    /** @param message goes before that of the exception */
+    public static void handleException(String message, Throwable e) {
+        Throwable root = unwrap(e);
+        String said = Objects.toString(root.getMessage(), root.toString());
+        log.error(said, e);
+        hideRelaxShell();
+        BoxBuilder box = box().error().ok().message(message == null ? said : message + ": " + said);
+        for (Throwable cause = root.getCause(); cause != null; cause = cause.getCause()) {
+            box.message(cause.getMessage());
+        }
+        box.open();
+    }
+
+    /** What the frameworks have wrapped. */
+    private static Throwable unwrap(Throwable e) {
+        Throwable root = e;
+        while (root.getCause() != null && (root instanceof CompletionException
+                || root instanceof InvocationTargetException || root instanceof RuntimeException)) {
+            root = root.getCause();
+        }
+
+        return root;
+    }
+
+    private static void hideRelaxShell() {
+        runSync(() -> {
+            if (relaxShell != null && !relaxShell.getShell().isDisposed()) {
+                relaxShell.hide();
+            }
+            return null;
+        });
     }
 
     public static void error(String message) {

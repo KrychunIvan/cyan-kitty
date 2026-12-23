@@ -2,14 +2,23 @@ package ua.wildwinner.cyankitty.squarebutton;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.Color;
+import org.eclipse.swt.graphics.Font;
+import org.eclipse.swt.graphics.GC;
+import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Event;
+import ua.wildwinner.cyankitty.theme.Styles;
 
 public class SquareButton extends BaseSquareButton {
 
     private boolean selection = false;
     private int style;
     private Color checkedColor, checkedColor2, checkedBorderColor, checkedFontColor;
+    private String badge = "";
+    private Color badgeColor, badgeFontColor;
+    private Font badgeFont;
+    private int badgePadding, badgeBorder;
 
     public SquareButton(Composite parent, int style) {
         super(parent, style);
@@ -72,6 +81,73 @@ public class SquareButton extends BaseSquareButton {
             this.selection = selected;
             setNormalColor(null);
         }
+    }
+
+    public String getBadge() {
+        checkWidget();
+        return badge;
+    }
+
+    /** A count in a circle in the top right corner, over whatever is there. Empty takes it away. */
+    public void setBadge(String badge) {
+        checkWidget();
+        if (badge == null) {
+            SWT.error(SWT.ERROR_NULL_ARGUMENT);
+        }
+        this.badge = badge;
+        contentChanged();
+    }
+
+    public void setBadgeStyle(Color fill, Color font, String family, int fontSize, int padding, int border) {
+        badgeColor = fill;
+        badgeFontColor = font;
+        badgeFont = Styles.font(family, fontSize, SWT.NORMAL);
+        badgePadding = padding;
+        badgeBorder = border;
+        contentChanged();
+    }
+
+    @Override
+    protected void drawContent(GC gc, Rectangle area) {
+        super.drawContent(gc, area);
+        gc.setAdvanced(false); // measured and drawn by GDI, as everywhere
+        drawBadge(gc, placeBadge(gc, area));
+    }
+
+    /** Empty when there is no badge, or no style for it yet. */
+    protected Rectangle placeBadge(GC gc, Rectangle area) {
+        if (badge.isEmpty() || badgeFont == null) {
+            return new Rectangle(0, 0, 0, 0);
+        }
+        gc.setFont(badgeFont);
+        Point text = gc.stringExtent(badge);
+        int height = text.y + 2 * badgeBorder;
+        int width = Math.max(height, text.x + 2 * (badgePadding + badgeBorder));
+
+        return new Rectangle(area.width - width - badgeBorder, badgeBorder, width, height);
+    }
+
+    protected void drawBadge(GC gc, Rectangle place) {
+        if (place.isEmpty()) {
+            return;
+        }
+        gc.setAntialias(SWT.ON);
+        if (badgeBorder > 0) {
+            fillPill(gc, place, 0, badgeFontColor);
+        }
+        fillPill(gc, place, badgeBorder, badgeColor);
+        gc.setAdvanced(false);
+
+        gc.setFont(badgeFont);
+        Point text = gc.stringExtent(badge);
+        gc.setForeground(badgeFontColor);
+        gc.drawString(badge, place.x + (place.width - text.x) / 2, place.y + (place.height - text.y) / 2, true);
+    }
+
+    private void fillPill(GC gc, Rectangle area, int inset, Color color) {
+        int height = area.height - 2 * inset;
+        gc.setBackground(color);
+        gc.fillRoundRectangle(area.x + inset, area.y + inset, area.width - 2 * inset, height, height, height);
     }
 
     @Override

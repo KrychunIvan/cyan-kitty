@@ -13,7 +13,7 @@ Java 8, Windows x64, SWT 4.9. While the version is 0.x, names may still change. 
 | Module | What |
 |---|---|
 | `cyankitty-theme` | the CSS engine, the theme and its values; sizes are computed from the screen and the finger |
-| `cyankitty-components` | buttons, `Card<T>` for the data of one object, a paged tiles viewer for any controls, layouts, notifications, toasts |
+| `cyankitty-components` | buttons, `Card<T>` for the data of one object, a paged tiles viewer for any controls, dialogs and inputs, waiting and steps, layouts, notifications, toasts |
 | `cyankitty-web` | web pages inside a window, on the Edge WebView2 of Windows, with the colours and sizes of the theme; a date picker |
 | `cyankitty-swtbot` | drives a live SWT program over local HTTP: a server inside it, a Playwright-like client, scenario files |
 | `cyankitty-gallery` | the buttons and cards in every variant on one page, runs on its own |
@@ -73,6 +73,18 @@ Messages.use(() -> mainShell);                              // once
 Messages.box().question().title("Delete the dish?").cancel().yes("Delete").irreversible().open().yes();
 ```
 
+A long call, with the windows painted but locked:
+
+```java
+RelaxShell relaxShell = new RelaxShell(display, "Kitty 1.0");
+Messages.use(relaxShell);                                   // a failure hides it
+try {
+    relaxShell.during("Printing the Z report", registerThread, () -> register.printZ());
+} catch (RegisterException e) {
+    Messages.handleException("The Z report", e);
+}
+```
+
 Inputs stand in a `GridLayout`, padding and gaps come from the sheet. A control of the program's own goes in the frame
 of `createField(area, "Title")`. A program with its own styles, texts or plugins makes one subclass of `FormDialog`
 and overrides `applyStyles`, `newDateEntry` and the rest there.
@@ -128,6 +140,8 @@ No jars are kept here, only the two DLLs of the web module: SWT and JFace come f
 - JNA holds callbacks weakly: one that nothing in Java refers to stops being called after a garbage collection.
 
 ## Not checked yet
+
+The circles of `WarnStepbar` are always 24 pixels, and red of a failed step is Nebula's own: its `Stepbar` allows no other.
 
 Windows scale 125% and 150%, 32-bit SWT, a real touch screen, Windows other than 10.
 

@@ -17,6 +17,7 @@ import ua.wildwinner.cyankitty.support.LabelProviderAdapter;
 import ua.wildwinner.cyankitty.theme.Styles;
 import ua.wildwinner.cyankitty.theme.Theme;
 
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Locale;
@@ -419,6 +420,87 @@ class FormDialogTest {
         Control[] buttons = ((Composite) dialog.area.getChildren()[1]).getChildren();
         assertEquals(buttons[0].getSize(), buttons[1].getSize());
         assertTrue(buttons[0].getSize().y >= Styles.pixels("button"));
+        dialog.close();
+    }
+
+    @Test
+    void aRangeOfDatesIsChecked() {
+        DateRangeInputDialog dialog = show(new DateRangeInputDialog(shell, "Report"));
+        assertEquals(LocalDate.now().withDayOfMonth(1), dialog.getFrom());
+        Control[] fields = ((Composite) dialog.area.getChildren()[1]).getChildren();
+        assertEquals(inShell(fields[0]).y, inShell(fields[1]).y, "in one line");
+        DateEntry to = (DateEntry) ((Field) fields[1]).getInput();
+        to.setDate(LocalDate.now().minusYears(1));
+        dialog.okPressed();
+        assertNotNull(((Field) fields[1]).getError());
+        to.setDate(LocalDate.now().plusDays(1));
+        dialog.okPressed();
+        assertNull(dialog.getShell());
+        assertEquals(LocalDate.now().plusDays(1), dialog.getTo());
+    }
+
+    @Test
+    void aRangeOfNumbersIsChecked() {
+        NumberRangeInputDialog dialog = new NumberRangeInputDialog(shell, "Receipts");
+        dialog.setRange(20, 10);
+        show(dialog);
+        Control[] fields = ((Composite) dialog.area.getChildren()[1]).getChildren();
+        dialog.okPressed();
+        assertNotNull(((Field) fields[1]).getError());
+        ((NumberSpinner) ((Field) fields[1]).getInput()).setSelection(20);
+        dialog.okPressed();
+        assertEquals(20, dialog.getFrom());
+        assertEquals(20, dialog.getTo());
+    }
+
+    @Test
+    void theColoursOfAButtonAreShownOnIt() {
+        RGB red = new RGB(200, 0, 0);
+        RGB white = new RGB(255, 255, 255);
+        FormDialog.MultiColorsSquareButtonInput[] input = new FormDialog.MultiColorsSquareButtonInput[1];
+        FormDialog dialog = show(new FormDialog(shell) {
+            @Override
+            protected void createInputs(Composite area) {
+                setTitle("Colours");
+                input[0] = createMultiColorsSquareButtonInput(area, "Dishes", "Sample", red, red, white, white);
+            }
+        });
+        SquareButton sample = (SquareButton) focusable(dialog.area);
+        assertEquals(red, sample.getCurrentColors()[0].getRGB(), "not those of the sheet");
+        input[0].setRgbs(white, white, red, red);
+        assertEquals(white, sample.getCurrentColors()[0].getRGB());
+        assertEquals(red, sample.getCurrentColors()[3].getRGB());
+        boolean[] opened = new boolean[1];
+        display.asyncExec(() -> { // it starts from what was chosen last, not from the first colours
+            for (Shell window : display.getShells()) {
+                if (window.getData() instanceof SquareButtonColorsDialog) {
+                    opened[0] = true;
+                    ((SquareButtonColorsDialog) window.getData()).okPressed();
+                }
+            }
+        });
+        sample.notifyListeners(SWT.Selection, new Event());
+        assertTrue(opened[0]);
+        assertArrayEquals(new RGB[]{white, white, red, red}, input[0].getRgbs());
+        dialog.close();
+    }
+
+    @Test
+    void aStyledDialogHasWhiteCardsOnGrey() {
+        Composite[] box = new Composite[1];
+        Label[] label = new Label[1];
+        FormDialog dialog = show(new StyledDialog(shell) {
+            @Override
+            protected void createInputs(Composite area) {
+                setTitle("Preview");
+                box[0] = createBox(area);
+                label[0] = createText(box[0], "The receipt");
+            }
+        });
+        assertEquals(color("dialog-bar"), dialog.area.getBackground().getRGB());
+        assertEquals(color("card"), box[0].getBackground().getRGB());
+        assertEquals(color("card"), label[0].getBackground().getRGB());
+        assertEquals(Styles.pixels("dialog-row-gap"), label[0].getLocation().x);
         dialog.close();
     }
 

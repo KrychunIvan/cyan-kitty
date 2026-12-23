@@ -19,10 +19,11 @@ ext.css = [
 ext.databinding = [
         'org.eclipse.platform:org.eclipse.core.databinding:1.7.0@jar',
         'org.eclipse.platform:org.eclipse.core.databinding.observable:1.6.300@jar']
-// SVG and the switch
+// SVG, the switch and the steps
 ext.nebula = [
         'org.eclipse.nebula:org.eclipse.nebula.cwt:1.1.0.202208171809@jar',
         'org.eclipse.nebula:org.eclipse.nebula.widgets.roundedswitch:1.0.0.202208171809@jar',
+        'org.eclipse.nebula:org.eclipse.nebula.widgets.stepbar:1.0.0.202208171809@jar',
         'org.eclipse.nebula:org.eclipse.nebula.widgets.opal.commons:1.0.0.202208171809@jar']
 ext.swtbotFinder = 'org.eclipse.swtbot:org.eclipse.swtbot.swt.finder:2.8.0.201906121535@jar'
 

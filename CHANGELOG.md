@@ -3,6 +3,20 @@
 One version for all modules, X.Y.Z, in `gradle.properties`. Z - a fix or an addition; Y - something a program
 must change its code for; X - only by the owner's decision. While X is 0 nothing is promised yet.
 
+## 0.3.2
+
+- New package `progress`, from ARM: `BusySpinner`, a turning arc, and `WarnStepbar`, the `Stepbar` of Nebula with a mark
+  for a step passed with a warning. Needs `org.eclipse.nebula.widgets.stepbar`.
+- `RelaxShell`, "please wait" over everything. `during` runs a long call in the background, keeps the windows painted and
+  locked, and gives back what the call throws.
+- `Messages.handleException` and `Messages.error(cause, message)`: the user is told, the log gets the trace,
+  the wait window gives way (`Messages.use(relaxShell)`).
+- `DateRangeInputDialog`, `NumberRangeInputDialog`, `SquareButtonColorsDialog`, `createMultiColorsSquareButtonInput`.
+  Opened a second time, the colours start from the last choice; in WWP they started from the first ones.
+- `StyledDialog` with `createBox`: white cards on grey. `ModalFrame` is one of them.
+- Any `SquareButton` has a badge, not only `PhotoButton`.
+- `Styles.color(RGB)`; in the theme `--spinner` and `--relax-*`.
+
 ## 0.3.1
 
 - New module `cyankitty-web`, carried over from `shared/web` of WWP: a page of Edge WebView2 inside an SWT window

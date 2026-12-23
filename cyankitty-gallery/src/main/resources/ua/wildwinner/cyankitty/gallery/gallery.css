@@ -30,6 +30,10 @@ Label {
     min-width: calc(8 * var(--text-body));
 }
 
+WarnStepbar {
+    width: calc(30 * var(--text-body));
+}
+
 .square {
     border-radius: 0;
 }

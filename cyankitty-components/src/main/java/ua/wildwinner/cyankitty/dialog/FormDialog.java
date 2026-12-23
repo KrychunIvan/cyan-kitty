@@ -9,6 +9,7 @@ import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.ILabelProvider;
 import org.eclipse.jface.viewers.ViewerComparator;
+import org.eclipse.jface.window.Window;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.ScrolledComposite;
 import org.eclipse.swt.graphics.Color;
@@ -29,6 +30,7 @@ import ua.wildwinner.cyankitty.support.SelectionAdapterFactory;
 import ua.wildwinner.cyankitty.theme.Styles;
 import ua.wildwinner.cyankitty.toast.Toasts;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -63,6 +65,7 @@ public class FormDialog extends Dialog {
     private static final int CHOICE_COLUMNS = 3;
 
     private final Map<Integer, SquareButton> barButtons = new HashMap<>();
+    private final List<Runnable> afterStyles = new ArrayList<>();
     @Getter
     @Setter
     private String addingTitle;
@@ -277,6 +280,28 @@ public class FormDialog extends Dialog {
         return input;
     }
 
+    /**
+     * The colours of a button, shown on a button. It opens {@link SquareButtonColorsDialog}.
+     *
+     * @param colors the fill above and below, the border, the font
+     */
+    public MultiColorsSquareButtonInput createMultiColorsSquareButtonInput(Composite area, String title, String buttonText,
+                                                                           RGB... colors) {
+        SquareButton button = new SquareButton(createFrameless(area, title), SWT.PUSH);
+        WidgetElement.setCSSClass(button, "colors-sample");
+        button.setText(buttonText);
+        MultiColorsSquareButtonInput input = new MultiColorsSquareButtonInput(button, colors);
+        afterStyles.add(input::showColors); // or the sheet would win
+        button.addSelectionListener(SelectionAdapterFactory.create(e -> {
+            SquareButtonColorsDialog dialog = new SquareButtonColorsDialog(getShell(), input.getRgbs());
+            if (dialog.open() == Window.OK) {
+                input.setRgbs(dialog.getColors());
+            }
+        }));
+
+        return input;
+    }
+
     /** An input of the program's own in the frame of a field: make exactly one control inside. */
     public Field createField(Composite area, String title) {
         return place(new Field(area, title));
@@ -317,7 +342,7 @@ public class FormDialog extends Dialog {
         return place(label);
     }
 
-    private Composite createContainer(Composite area, String cssClass) {
+    protected Composite createContainer(Composite area, String cssClass) {
         Composite container = new Composite(area, SWT.NONE);
         WidgetElement.setCSSClass(container, cssClass);
         container.setLayout(new GridLayout(1, true));
@@ -435,6 +460,7 @@ public class FormDialog extends Dialog {
     protected Control createContents(Composite parent) {
         Control contents = super.createContents(parent);
         applyStyles(getShell());
+        afterStyles.forEach(Runnable::run);
 
         return contents;
     }
@@ -552,6 +578,26 @@ public class FormDialog extends Dialog {
         public void setRgb(RGB rgb) {
             this.rgb = rgb;
             sample.redraw();
+        }
+    }
+    public static class MultiColorsSquareButtonInput {
+        private final SquareButton button;
+        @Getter
+        private RGB[] rgbs;
+
+        public MultiColorsSquareButtonInput(SquareButton button, RGB... rgbs) {
+            this.button = button;
+            this.rgbs = rgbs.clone();
+        }
+
+        public void setRgbs(RGB... rgbs) {
+            this.rgbs = rgbs.clone();
+            showColors();
+        }
+
+        private void showColors() {
+            button.setDefaultColors(Styles.color(rgbs[0]), Styles.color(rgbs[1]), Styles.color(rgbs[2]), Styles.color(rgbs[3]));
+            button.refreshColors();
         }
     }
 }

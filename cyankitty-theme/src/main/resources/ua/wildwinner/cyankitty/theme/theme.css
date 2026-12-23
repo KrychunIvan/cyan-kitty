@@ -102,6 +102,13 @@
     --operation-width: round(13.75 * var(--text-body), 1px);
     --operation-height: round(1.27 * var(--button), 1px);
 
+    /* waiting */
+    --spinner: round(1.8 * var(--text-body), 1px);
+    --relax-width: min(var(--screen-width), calc(24 * var(--text-body)));
+    --relax-height: round(7.5 * var(--text-body), 1px);
+    --relax-spinner: round(2.8 * var(--text-body), 1px);
+    --relax-side: round(1.5 * var(--text-body), 1px);
+
     /* a message for a moment, above */
     --toast-top: calc(2 * var(--gap));
     --toast-icon: var(--icon);

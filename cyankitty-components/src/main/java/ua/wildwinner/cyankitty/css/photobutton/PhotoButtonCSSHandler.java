@@ -16,7 +16,6 @@ import org.w3c.dom.css.CSSValueList;
  * <pre>
  * photo: share of the width, share of the height, shade behind a name, opacity when disabled, colour of a name over it
  * note: fill and font colour of the label on a photo, colour of a warning, font family
- * badge: fill, font colour, font family, font size, space at the sides, border
  * </pre>
  */
 public class PhotoButtonCSSHandler extends AbstractCSSPropertySWTHandler implements ICSSPropertyHandler {
@@ -37,10 +36,6 @@ public class PhotoButtonCSSHandler extends AbstractCSSPropertySWTHandler impleme
                 break;
             case "note":
                 button.setNoteStyle(color(value, 0, button), color(value, 1, button), color(value, 2, button), text(item(value, 3)));
-                break;
-            case "badge":
-                button.setBadgeStyle(color(value, 0, button), color(value, 1, button), text(item(value, 2)),
-                        (int) number(item(value, 3)), (int) number(item(value, 4)), (int) number(item(value, 5)));
                 break;
         }
     }

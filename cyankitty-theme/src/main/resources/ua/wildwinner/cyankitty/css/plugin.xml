@@ -77,6 +77,7 @@
             <property-name name="gap"/>
             <property-name name="min-width"/>
             <property-name name="min-height"/>
+            <property-name name="badge"/>
         </handler>
 
         <handler
@@ -86,7 +87,6 @@
             <property-name name="min-font-size"/>
             <property-name name="photo"/>
             <property-name name="note"/>
-            <property-name name="badge"/>
         </handler>
 
         <handler
@@ -97,6 +97,17 @@
             <property-name name="height"/>
             <property-name name="padding"/>
             <property-name name="gap"/>
+        </handler>
+
+        <handler
+                adapter="org.eclipse.e4.ui.css.swt.dom.ControlElement"
+                composite="true"
+                handler="ua.wildwinner.cyankitty.css.progress.ProgressCSSHandler">
+            <property-name name="track-color"/>
+            <property-name name="diameter"/>
+            <property-name name="unselected-color"/>
+            <property-name name="text-color"/>
+            <property-name name="warning-color"/>
         </handler>
 
         <handler

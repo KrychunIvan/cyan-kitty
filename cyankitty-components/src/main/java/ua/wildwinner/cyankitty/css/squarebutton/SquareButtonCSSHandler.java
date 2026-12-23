@@ -24,6 +24,9 @@ import java.util.Map;
  * SquareButton:active { background-color: #fill; color: #font; }
  * </pre>
  * While a sheet says nothing about states in the second way, the button darkens itself, as it always did.
+ * <pre>
+ * badge: fill, font colour, font family, font size, space at the sides, border
+ * </pre>
  */
 public class SquareButtonCSSHandler extends AbstractCSSPropertySWTHandler implements ICSSPropertyHandler2 {
 
@@ -107,6 +110,12 @@ public class SquareButtonCSSHandler extends AbstractCSSPropertySWTHandler implem
                 break;
             case "min-height":
                 button.setMinSize(button.getMinSize().x, pixels(value));
+                break;
+            case "badge":
+                CSSValueList badge = (CSSValueList) value;
+                button.setBadgeStyle(CSSSWTColorHelper.getSWTColor(badge.item(0), button.getDisplay()),
+                        CSSSWTColorHelper.getSWTColor(badge.item(1), button.getDisplay()), ((CSSPrimitiveValue) badge.item(2)).getStringValue(),
+                        pixels(badge.item(3)), pixels(badge.item(4)), pixels(badge.item(5)));
                 break;
         }
     }

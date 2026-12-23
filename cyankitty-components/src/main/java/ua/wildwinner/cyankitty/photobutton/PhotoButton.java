@@ -10,7 +10,7 @@ import org.eclipse.swt.widgets.Composite;
  * One of many to choose from: a photo, a name, a note in the bottom corner (a price) and a badge in the top one
  * (how many are taken). Everything but the name is optional.
  * <p>
- * In CSS it is a button with "photo", "note", "badge" and "min-font-size" of its own.
+ * In CSS it is a button with "photo", "note" and "min-font-size" of its own.
  * <p>
  * The photo is scaled once per size and the texts are laid out once per change, so repainting a page is cheap.
  * A name that doesn't fit is set smaller, down to min-font-size, before it is cut.
@@ -20,7 +20,6 @@ public class PhotoButton extends SquareButton {
     private String note = "";
     private boolean warning;
     private boolean noteOnPhoto;
-    private String badge = "";
     private Image photo;
     private int photoSide = SWT.LEFT;
 
@@ -29,9 +28,6 @@ public class PhotoButton extends SquareButton {
     private Color coverColor;
     private Color labelColor, labelFontColor, warningColor;
     private String noteFamily;
-    private Color badgeColor, badgeFontColor;
-    private Font badgeFont;
-    private int badgePadding, badgeBorder;
 
     Layout layout;
     private Image preparedPhoto;
@@ -74,15 +70,6 @@ public class PhotoButton extends SquareButton {
         contentChanged();
     }
 
-    public void setBadgeStyle(Color fill, Color font, String family, int fontSize, int padding, int border) {
-        badgeColor = fill;
-        badgeFontColor = font;
-        badgeFont = Styles.font(family, fontSize, SWT.NORMAL);
-        badgePadding = padding;
-        badgeBorder = border;
-        contentChanged();
-    }
-
     public String getNote() {
         checkWidget();
         return note;
@@ -105,19 +92,6 @@ public class PhotoButton extends SquareButton {
     public void setNoteOnPhoto(boolean noteOnPhoto) {
         checkWidget();
         this.noteOnPhoto = noteOnPhoto;
-        contentChanged();
-    }
-
-    public String getBadge() {
-        checkWidget();
-        return badge;
-    }
-
-    /** Empty takes it away. */
-    public void setBadge(String badge) {
-        checkWidget();
-        checkNotNull(badge);
-        this.badge = badge;
         contentChanged();
     }
 
@@ -169,7 +143,7 @@ public class PhotoButton extends SquareButton {
         final Rectangle photoArea = new Rectangle(0, 0, 0, 0);
         final Rectangle nameArea;
         final Rectangle noteArea = new Rectangle(0, 0, 0, 0);
-        final Rectangle badgeArea = new Rectangle(0, 0, 0, 0);
+        final Rectangle badgeArea;
         final boolean noteLabelled = photo != null && (noteOnPhoto || isCovered());
         final Font noteFont = Styles.font(noteFamily, getFontSize(), SWT.NORMAL);
         Font nameFont;
@@ -179,9 +153,7 @@ public class PhotoButton extends SquareButton {
             Rectangle room = photo == null ? area : placePhoto(area);
             nameArea = new Rectangle(room.x + innerMarginWidth, room.y + innerMarginHeight,
                     Math.max(1, room.width - 2 * innerMarginWidth), Math.max(1, room.height - 2 * innerMarginHeight));
-            if (!badge.isEmpty()) {
-                placeBadge(gc, area);
-            }
+            badgeArea = placeBadge(gc, area);
             if (!note.isEmpty()) {
                 placeNote(gc);
             }
@@ -215,14 +187,6 @@ public class PhotoButton extends SquareButton {
             return rest;
         }
 
-        private void placeBadge(GC gc, Rectangle area) {
-            Point text = extent(gc, badgeFont, badge);
-            badgeArea.height = text.y + 2 * badgeBorder;
-            badgeArea.width = Math.max(badgeArea.height, text.x + 2 * (badgePadding + badgeBorder));
-            badgeArea.x = area.width - badgeArea.width - badgeBorder;
-            badgeArea.y = badgeBorder;
-        }
-
         private void placeNote(GC gc) {
             Point text = extent(gc, noteFont, note);
             int padding = noteLabelled ? innerMarginHeight : 0;
@@ -238,14 +202,14 @@ public class PhotoButton extends SquareButton {
         }
 
         private void placeName(GC gc) {
-            int firstRoom = badge.isEmpty() ? nameArea.width
-                    : Math.min(nameArea.width, badgeArea.x - nameArea.x - badgeBorder);
+            int firstRoom = badgeArea.isEmpty() ? nameArea.width
+                    : Math.min(nameArea.width, badgeArea.x - nameArea.x - badgeArea.y); // as far from it as it is from the edge
             FontData own = getFont().getFontData()[0];
             setName(gc, getFont(), firstRoom);
             for (int size = getFontSize() - 1; !name.whole && size >= minFontSize; size--) {
                 setName(gc, Styles.font(own.getName(), size, own.getStyle()), firstRoom);
             }
-            if (note.isEmpty() && badge.isEmpty()) {
+            if (note.isEmpty() && badgeArea.isEmpty()) {
                 nameArea.y += (nameArea.height - name.height) / 2;
             }
             nameArea.height = name.height;
@@ -282,9 +246,7 @@ public class PhotoButton extends SquareButton {
         if (!note.isEmpty()) {
             paintNote(gc);
         }
-        if (!badge.isEmpty()) {
-            paintBadge(gc);
-        }
+        drawBadge(gc, layout.badgeArea);
     }
 
     private void paintNote(GC gc) {
@@ -296,26 +258,6 @@ public class PhotoButton extends SquareButton {
         gc.setFont(layout.noteFont);
         gc.setForeground(warning ? warningColor : layout.noteLabelled ? labelFontColor : currentFontColor);
         gc.drawString(note, place.x + (layout.noteLabelled ? innerMarginHeight : 0), place.y, true);
-    }
-
-    private void paintBadge(GC gc) {
-        Rectangle place = layout.badgeArea;
-        gc.setAntialias(SWT.ON);
-        if (badgeBorder > 0) {
-            fillPill(gc, place, 0, badgeFontColor);
-        }
-        fillPill(gc, place, badgeBorder, badgeColor);
-        gc.setAdvanced(false);
-
-        Point text = extent(gc, badgeFont, badge);
-        gc.setForeground(badgeFontColor);
-        gc.drawString(badge, place.x + (place.width - text.x) / 2, place.y + (place.height - text.y) / 2, true);
-    }
-
-    private void fillPill(GC gc, Rectangle area, int inset, Color color) {
-        int height = area.height - 2 * inset;
-        gc.setBackground(color);
-        gc.fillRoundRectangle(area.x + inset, area.y + inset, area.width - 2 * inset, height, height, height);
     }
 
     private Point extent(GC gc, Font font, String text) {

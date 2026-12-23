@@ -17,6 +17,7 @@ SquareButton, SvgSquareButton, PhotoButton {
     outline-width: 1px;
     outline-offset: 3px;
     border-radius: var(--radius);
+    badge: var(--color-accent) var(--color-on-accent) var(--font-strong) var(--text-caption) calc(var(--text-caption) / 3) 2px;
 }
 
 .on-card, .delete {
@@ -98,7 +99,7 @@ SquareButton:empty, SvgSquareButton:empty {
     padding: calc(var(--gap) / 2) calc(var(--gap) / 2);
 }
 
-/* photo, note, badge: see PhotoButtonCSSHandler */
+/* photo, note: see PhotoButtonCSSHandler */
 PhotoButton {
     min-width: calc(3 * var(--finger));
     min-height: var(--tile);
@@ -106,7 +107,6 @@ PhotoButton {
     min-font-size: var(--text-caption);
     photo: 40% 55% 0.6 0.5 var(--color-on-header);
     note: var(--color-card) var(--color-text) var(--color-danger) var(--font-strong);
-    badge: var(--color-accent) var(--color-on-accent) var(--font-strong) var(--text-caption) calc(var(--text-caption) / 3) 2px;
 }
 
 PhotoButton:disabled {
@@ -221,6 +221,11 @@ CheckBox:disabled {
     color: var(--color-on-disabled);
 }
 
+/* shows the colours chosen for a button, the border among them */
+.colors-sample {
+    border-width: 2px;
+}
+
 .choice {
     border-width: 2px;
     border-color: var(--color-border-subtle);
@@ -232,9 +237,69 @@ CheckBox:disabled {
     border-color: var(--color-accent);
 }
 
+/* ---- waiting and steps ---- */
+
+BusySpinner {
+    background-color: var(--color-card);
+    color: var(--color-accent);
+    track-color: var(--color-border-subtle);
+    diameter: var(--spinner);
+}
+
+/* the circles are of one size, so are the names: a larger font would run into them */
+WarnStepbar {
+    background-color: var(--color-card);
+    color: var(--color-accent);
+    unselected-color: var(--color-border);
+    text-color: var(--color-text);
+    warning-color: var(--color-dialog-warning);
+    font-family: var(--font);
+    font-size: var(--text-caption);
+}
+
+/* "please wait" over everything */
+.relax, .relax .body, .relax Label {
+    background-color: var(--color-card);
+}
+
+.relax {
+    padding: 0;
+    gap: 0;
+}
+
+.relax .band {
+    background-color: var(--color-accent);
+    padding: var(--relax-side) var(--relax-side);
+}
+
+.relax BusySpinner {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    track-color: var(--color-accent-pressed);
+    diameter: var(--relax-spinner);
+}
+
+.relax .body {
+    padding: var(--relax-side);
+    gap: calc(var(--gap) / 2);
+}
+
+.relax .brand {
+    color: var(--color-accent);
+    font-family: var(--font-strong);
+    font-size: var(--text-caption);
+}
+
+.relax .message {
+    color: var(--color-text);
+    font-family: var(--font);
+    font-size: var(--text-title);
+}
+
 /* ---- a dialog, the look of ARM: the area with the inputs, the bar with the buttons ---- */
 
-.dialog, .dialog Composite, .dialog ScrolledComposite, .dialog Label, .dialog Field, .dialog RadioButtons, .dialog NumberSpinner {
+.dialog, .dialog Composite, .dialog ScrolledComposite, .dialog Label, .dialog Field, .dialog RadioButtons, .dialog NumberSpinner,
+.dialog BusySpinner, .dialog WarnStepbar {
     background-color: var(--color-dialog);
 }
 
@@ -334,7 +399,7 @@ CheckBox:disabled {
 }
 
 /* a set of actions: grey all over, the title is larger */
-.styled, .styled Composite, .styled ScrolledComposite, .styled Label {
+.styled, .styled Composite, .styled ScrolledComposite, .styled Label, .styled BusySpinner {
     background-color: var(--color-dialog-bar);
 }
 
@@ -348,6 +413,15 @@ CheckBox:disabled {
 
 .styled .secondary {
     min-width: var(--operation-width);
+}
+
+.styled .box, .styled .box Composite, .styled .box Label, .styled .box BusySpinner {
+    background-color: var(--color-card);
+}
+
+.styled .box {
+    padding: var(--dialog-row-gap);
+    gap: var(--dialog-row-gap);
 }
 
 .operation {

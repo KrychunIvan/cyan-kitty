@@ -1,9 +1,15 @@
 package ua.wildwinner.cyankitty.gallery;
 
 import ua.wildwinner.cyankitty.dialog.CountdownDialog;
+import ua.wildwinner.cyankitty.dialog.DateRangeInputDialog;
 import ua.wildwinner.cyankitty.dialog.DoubleInputDialog;
 import ua.wildwinner.cyankitty.dialog.Messages;
 import ua.wildwinner.cyankitty.dialog.ModalFrame;
+import ua.wildwinner.cyankitty.dialog.NumberRangeInputDialog;
+import ua.wildwinner.cyankitty.dialog.RelaxShell;
+import ua.wildwinner.cyankitty.dialog.SquareButtonColorsDialog;
+import ua.wildwinner.cyankitty.progress.BusySpinner;
+import ua.wildwinner.cyankitty.progress.WarnStepbar;
 import ua.wildwinner.cyankitty.squarebutton.BaseSquareButton;
 import ua.wildwinner.cyankitty.squarebutton.SquareButton;
 import ua.wildwinner.cyankitty.swtbot.server.SwtBotControlServer;
@@ -17,6 +23,7 @@ import org.eclipse.swt.custom.ScrolledComposite;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.ImageData;
 import org.eclipse.swt.graphics.PaletteData;
+import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
@@ -28,6 +35,7 @@ import ua.wildwinner.cyankitty.web.WebViewPopup;
 
 import java.io.IOException;
 import java.util.Locale;
+import java.util.concurrent.Executor;
 
 /**
  * The buttons and the cards in every variant, on one page: the stand of the UI tests.
@@ -41,10 +49,14 @@ public final class Gallery {
 
     private final Shell shell;
     private final Composite page;
+    private final RelaxShell relaxShell;
+    private final Executor background = task -> new Thread(task, "background").start();
     private Label pressed;
 
     private Gallery(Display display) throws IOException {
+        relaxShell = new RelaxShell(display, "Cyan Kitty");
         shell = new Shell(display);
+        shell.addListener(SWT.Dispose, e -> relaxShell.dispose());
         String version = Theme.class.getPackage().getImplementationVersion();
         shell.setText("Cyan Kitty" + (version == null ? "" : " " + version));
         shell.setLayout(new FillLayout());
@@ -56,6 +68,7 @@ public final class Gallery {
         cards();
         pages();
         dialogs();
+        waiting();
         Styles.apply(shell, Gallery.class.getClassLoader(), "ua/wildwinner/cyankitty/gallery/gallery.css");
         page.pack();
         scroll.setContent(page);
@@ -77,8 +90,10 @@ public final class Gallery {
                 }
             });
         }
-        Shell shell = new Gallery(display).shell;
+        Gallery gallery = new Gallery(display);
+        Shell shell = gallery.shell;
         Messages.use(() -> shell);
+        Messages.use(gallery.relaxShell);
         SwtBotControlServer bridge = SwtBotControlServer.isEnabled() ? new SwtBotControlServer(display) : null;
         if (bridge != null) {
             bridge.start();
@@ -139,6 +154,7 @@ public final class Gallery {
         button(others, SWT.NONE, "pill", "Pill");
         button(others, SWT.NONE, "bordered", "Border");
         button(others, SWT.NONE, "warning", "Own style");
+        button(others, SWT.NONE, "", "Badge").setBadge("3");
     }
 
     private void photoButtons() {
@@ -220,6 +236,59 @@ public final class Gallery {
             dialog.open();
         });
         dialog(row, "Countdown", () -> new CountdownDialog(shell, 5, () -> say("time is out")).open());
+    }
+
+    private void waiting() {
+        Composite ranges = row("Ranges, colours");
+        dialog(ranges, "Period", () -> {
+            DateRangeInputDialog dialog = new DateRangeInputDialog(shell, "Report for a period");
+            say(dialog.open() == Window.OK ? "period " + dialog.getFrom() + " - " + dialog.getTo() : "cancelled");
+        });
+        dialog(ranges, "Receipts", () -> {
+            NumberRangeInputDialog dialog = new NumberRangeInputDialog(shell, "Receipts by number");
+            say(dialog.open() == Window.OK ? "receipts " + dialog.getFrom() + " - " + dialog.getTo() : "cancelled");
+        });
+        RGB fill = Styles.color("color-group").getRGB();
+        RGB font = Styles.color("color-on-group").getRGB();
+        dialog(ranges, "Colours", () -> new SquareButtonColorsDialog(shell, new RGB[]{fill, fill, font, font}).open());
+
+        Composite waiting = row("Waiting");
+        new BusySpinner(waiting);
+        dialog(waiting, "Wait", () -> {
+            relaxShell.during("The Z report is being printed", background, () -> pause(1500));
+            say("printed");
+        });
+        dialog(waiting, "Refusal", () -> {
+            try {
+                relaxShell.during("The Z report is being printed", background, () -> {
+                    pause(300);
+                    throw new IOException("The register is out of paper");
+                });
+            } catch (IOException e) {
+                Messages.handleException("The Z report", e);
+            }
+        });
+
+        Composite flow = row("WarnStepbar");
+        WarnStepbar steps = new WarnStepbar(flow, SWT.NONE);
+        steps.setSteps(new String[]{"Open tables", "Cards", "Z report", "Done"});
+        steps.setLayoutData(new GridData());
+        steps.setCurrentStep(1);
+        button(flow, SWT.NONE, "", "Next step").addListener(SWT.Selection, e -> {
+            steps.setCurrentStep((steps.getCurrentStep() + 1) % 4);
+            steps.clearWarnings();
+            if (steps.getCurrentStep() > 1) {
+                steps.warnStep(1);
+            }
+        });
+    }
+
+    private void pause(int milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** Opened later: the test bridge waits until the tap is handled, and a dialog takes as long as it is open. */

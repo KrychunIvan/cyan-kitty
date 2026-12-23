@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /** A set of actions from different places, plugins as well: buttons as wide as the longest of them, as many in a line as fit. */
-public class ModalFrame extends FormDialog {
+public class ModalFrame extends StyledDialog {
 
     private final List<Consumer<Composite>> contentCreators = new ArrayList<>();
     private Composite operations;
@@ -29,12 +29,6 @@ public class ModalFrame extends FormDialog {
 
     public void addControl(Consumer<Composite> creator) {
         contentCreators.add(creator);
-    }
-
-    @Override
-    protected void configureShell(Shell newShell) {
-        super.configureShell(newShell);
-        WidgetElement.setCSSClass(newShell, "dialog styled");
     }
 
     @Override
