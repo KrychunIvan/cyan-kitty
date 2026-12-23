@@ -1,24 +1,25 @@
-package ua.wildwinner.cyankitty;
+package ua.wildwinner.cyankitty.dialog;
 
-import org.eclipse.jface.dialogs.Dialog;
 import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.window.Window;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.layout.GridData;
-import org.eclipse.swt.layout.GridLayout;
-import org.eclipse.swt.widgets.*;
+import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Shell;
 
-public class CountdownDialog extends Dialog {
+import java.text.MessageFormat;
+
+/** Does something by itself when the time is out, unless it is cancelled. */
+public class CountdownDialog extends FormDialog {
     private final int totalSeconds;
     private final Runnable onTimeout;
     private volatile boolean cancelled = false;
     private volatile int remaining;
     private Label dymamic;
 
-    // Customizable texts (defaults preserve original behavior)
-    private String shellTitle = "Автовыполнение через таймер";
-    private String messageText = "Через указанное время будет выполнено действие.\nНажмите «Отменить», чтобы прервать.";
-    private String cancelText = "Отменить";
+    private String messageText = text("countdown-message");
+    private String cancelText = text("cancel");
 
     private final Runnable tickTask = this::tick;
 
@@ -27,11 +28,11 @@ public class CountdownDialog extends Dialog {
         this.totalSeconds = Math.max(1, seconds);
         this.onTimeout = onTimeout != null ? onTimeout : () -> {
         };
-        setShellStyle(SWT.CLOSE | SWT.TITLE | SWT.APPLICATION_MODAL);
+        setTitle(text("countdown"));
     }
 
     public CountdownDialog setShellTitle(String shellTitle) {
-        this.shellTitle = shellTitle;
+        setTitle(shellTitle);
         return this;
     }
 
@@ -46,39 +47,26 @@ public class CountdownDialog extends Dialog {
     }
 
     @Override
-    protected Control createDialogArea(Composite parent) {
-        Composite area = (Composite) super.createDialogArea(parent);
-        Composite root = new Composite(area, SWT.NONE);
-        root.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-        root.setLayout(new GridLayout(1, false));
-
-        Label title = new Label(root, SWT.WRAP);
-        title.setText(messageText);
-        title.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
-
-        dymamic = new Label(root, SWT.BOLD);
-        dymamic.setText("Осталось: —");
-        dymamic.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER, true, true));
-
+    protected void createInputs(Composite area) {
+        createText(area, messageText);
+        dymamic = createHeading(area, remainingText(totalSeconds));
         getShell().addListener(SWT.Dispose, ev -> cancelTimer());
-
-        return area;
     }
 
     @Override
-    protected void createButtonsForButtonBar(Composite parent) {
-        Button cancelBtn = createButton(parent, IDialogConstants.CANCEL_ID, cancelText, true);
-        cancelBtn.addListener(SWT.Selection, e -> {
-            cancelled = true;
-            cancelTimer();
-            close();
-        });
+    protected void createFooterButtons(Composite footer) {
+        createFooterButton(footer, IDialogConstants.CANCEL_ID, cancelText, true);
     }
 
     @Override
-    protected void configureShell(Shell newShell) {
-        super.configureShell(newShell);
-        newShell.setText(shellTitle);
+    protected void cancelPressed() {
+        cancelled = true;
+        cancelTimer();
+        super.cancelPressed();
+    }
+
+    private String remainingText(int seconds) {
+        return MessageFormat.format(text("countdown-left"), seconds);
     }
 
     @Override
@@ -107,7 +95,7 @@ public class CountdownDialog extends Dialog {
             return;
         }
 
-        dymamic.setText("Осталось: " + remaining + " сек.");
+        dymamic.setText(remainingText(remaining));
         dymamic.getParent().layout();
 
         if (remaining-- <= 0) {

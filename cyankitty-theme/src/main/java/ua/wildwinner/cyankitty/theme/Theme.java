@@ -89,8 +89,19 @@ public final class Theme {
         return value.isPresent() && (!own.isPresent() || isSize(value.get()) == isSize(own.get())) ? value : own;
     }
 
+    /** Every value as a variable of :root, sizes counted: for a web page, which knows no finger. */
+    public String toCss() {
+        return tokens().entrySet().stream()
+                .map(token -> token.getKey() + ": " + (isSize(token.getValue()) ? Expression.evaluate(token.getValue()) : token.getValue()) + ";")
+                .collect(Collectors.joining(" ", ":root { ", " }"));
+    }
+
     /** Works out a style of widgets: puts the values in, counts calc(), chooses by @media. */
     String substitute(String... sources) {
+        return new StyleSheet(tokens(), Arrays.asList(sources)).getRules();
+    }
+
+    private Map<String, String> tokens() {
         if (tokens == null) {
             Set<String> keys = sheet.getVariables().stream()
                     .map(name -> name.substring(2))
@@ -104,7 +115,7 @@ public final class Theme {
             tokens = found;
         }
 
-        return new StyleSheet(tokens, Arrays.asList(sources)).getRules();
+        return tokens;
     }
 
     private Optional<RGB> resolveColor(String key) {

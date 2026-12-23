@@ -2,6 +2,7 @@ rootProject.name = 'cyan-kitty'
 
 include ':cyankitty-theme'
 include ':cyankitty-components'
+include ':cyankitty-web'
 include ':cyankitty-swtbot'
 include ':cyankitty-gallery'
 include ':cyankitty-test'

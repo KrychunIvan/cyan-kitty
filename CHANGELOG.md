@@ -3,6 +3,31 @@
 One version for all modules, X.Y.Z, in `gradle.properties`. Z - a fix or an addition; Y - something a program
 must change its code for; X - only by the owner's decision. While X is 0 nothing is promised yet.
 
+## 0.3.1
+
+- New module `cyankitty-web`, carried over from `shared/web` of WWP: a page of Edge WebView2 inside an SWT window
+  (`WebViewComposite`), state and actions between the page and the program (`WebViewAdapter`), a popup and a date picker.
+- Every page has the variables of the theme, so `var(--color-accent)` means the same in a page and in SWT.
+- The date picker takes its colours, sizes and font from the theme, its language from the system.
+- Fixed on the way: a page loaded right after a function was added could open deaf to the program and cost a restart
+  of the engine; a function added while the engine was starting was lost; `evaluate` could lose its answer and gave
+  quotes and line breaks back escaped; empty arguments of a call could disappear; the date picker opened without a date
+  stayed on the last one instead of today; a window closed while its engine was starting blocked the next ones, and every
+  closed engine left a thread behind.
+- Dialogs, package `dialog`, from `FormDialog` of WWP and ARM: `FormDialog` (title, inputs, bar of buttons, dimming, Esc
+  and Enter), `MessageDialog` and `Messages` instead of the native box, `ModalFrame`, `TextInputDialog`,
+  `IntegerInputDialog`, `DoubleInputDialog`. `CountdownDialog` looks like them and speaks the language of the system.
+- Inputs, package `input`: `Field` (caption, frame, error below), `CheckBox`, `DropDownViewer`, `NumberSpinner`,
+  `RadioButtons`, `DateEntry`; `WebDateEntry` of `cyankitty-web`, which now needs `cyankitty-components`.
+- Dialogs look as they do in ARM: captions on the left (`caption-width` of `Field`, 0 puts them above), a bold title, a grey
+  bar, a red or amber main button when something is wrong.
+- New in the theme: `--field`, `--check-box`, `--color-dialog-*`, `--dialog-*`, `--operation-*`, `--message-width`,
+  `--color-shade`, `--shade-alpha`.
+- `SvgSquareButton` colours the whole icon, lines too, and only its own: buttons with the same `SvgDocument` could take the
+  colour of each other. No reflection any more.
+- The test bridge took an empty shell for a native message box.
+- `Theme.toCss()`. A tap of the test client on a page clicks inside the page.
+
 ## 0.3.0
 
 - Packages `builder` and `helper` are one now, `support`; `VoidCallable` and `ThrowingSupplier` moved there from `utils.functional`.

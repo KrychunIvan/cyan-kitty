@@ -1,5 +1,9 @@
 package ua.wildwinner.cyankitty.gallery;
 
+import ua.wildwinner.cyankitty.dialog.CountdownDialog;
+import ua.wildwinner.cyankitty.dialog.DoubleInputDialog;
+import ua.wildwinner.cyankitty.dialog.Messages;
+import ua.wildwinner.cyankitty.dialog.ModalFrame;
 import ua.wildwinner.cyankitty.squarebutton.BaseSquareButton;
 import ua.wildwinner.cyankitty.squarebutton.SquareButton;
 import ua.wildwinner.cyankitty.swtbot.server.SwtBotControlServer;
@@ -7,6 +11,7 @@ import ua.wildwinner.cyankitty.theme.Styles;
 import ua.wildwinner.cyankitty.theme.Theme;
 import ua.wildwinner.cyankitty.photobutton.PhotoButton;
 import org.eclipse.e4.ui.css.swt.dom.WidgetElement;
+import org.eclipse.jface.window.Window;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.ScrolledComposite;
 import org.eclipse.swt.graphics.Image;
@@ -19,8 +24,10 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
+import ua.wildwinner.cyankitty.web.WebViewPopup;
 
 import java.io.IOException;
+import java.util.Locale;
 
 /**
  * The buttons and the cards in every variant, on one page: the stand of the UI tests.
@@ -29,6 +36,8 @@ import java.io.IOException;
  * {@code -Dswtbot.control=true}: open the test bridge.
  */
 public final class Gallery {
+
+    private static final int OFFSCREEN = -20_000;
 
     private final Shell shell;
     private final Composite page;
@@ -45,6 +54,8 @@ public final class Gallery {
         buttons();
         photoButtons();
         cards();
+        pages();
+        dialogs();
         Styles.apply(shell, Gallery.class.getClassLoader(), "ua/wildwinner/cyankitty/gallery/gallery.css");
         page.pack();
         scroll.setContent(page);
@@ -52,22 +63,31 @@ public final class Gallery {
     }
 
     public static void main(String[] args) throws IOException {
+        Locale.setDefault(Locale.ENGLISH); // whatever the system speaks
         String[] screen = System.getProperty("gallery.screen", "1920x1080").split("x");
         Display display = new Display();
         Styles.use(Theme.builder(display)
                 .screen(Integer.parseInt(screen[0]), Integer.parseInt(screen[1]))
                 .finger(Integer.getInteger("gallery.finger", 67))
                 .build());
+        if (Boolean.getBoolean("gallery.offscreen")) {
+            display.addFilter(SWT.Show, e -> { // dialogs and lists as well
+                if (e.widget instanceof Shell) {
+                    ((Shell) e.widget).setLocation(OFFSCREEN, OFFSCREEN);
+                }
+            });
+        }
         Shell shell = new Gallery(display).shell;
+        Messages.use(() -> shell);
         SwtBotControlServer bridge = SwtBotControlServer.isEnabled() ? new SwtBotControlServer(display) : null;
         if (bridge != null) {
             bridge.start();
         }
         if (Boolean.getBoolean("gallery.offscreen")) {
-            shell.setLocation(-20_000, -20_000);
             shell.setVisible(true);
         } else {
             shell.open();
+            WebViewPopup.prewarmDatePicker(shell); // a cold engine takes a second or two, the first tap should not
         }
         while (!shell.isDisposed()) {
             if (!display.readAndDispatch()) {
@@ -166,6 +186,49 @@ public final class Gallery {
         card(row, "No 49", "Closed", "Self-pickup").setEnabled(false);
     }
 
+    private void pages() {
+        SquareButton date = button(row("Web page"), SWT.NONE, "", "Date");
+        date.addListener(SWT.Selection, e -> WebViewPopup.openDatePicker(shell, date, null, this::say));
+    }
+
+    private void dialogs() {
+        Composite row = row("Dialog");
+        dialog(row, "Form", () -> {
+            DishDialog dialog = new DishDialog(shell);
+            say(dialog.open() == Window.OK ? "saved " + dialog.getSaved() : "cancelled");
+        });
+        dialog(row, "Question", () -> say("answer " + Messages.box().question().title("Close the bill without tickets?")
+                .message("The kitchen has not got two dishes yet.")
+                .cancel().no("Close without tickets").yes("Print and close").open().raw()));
+        dialog(row, "Failure", () -> Messages.box().error().title("The receipt is not printed").ok()
+                .message("The bill is still open. Check the paper and print again.").open());
+        dialog(row, "Warning", () -> Messages.box().warning().ok().cancel().delayedConfirm(3)
+                .message("The register does not answer.").open());
+        dialog(row, "Deletion", () -> Messages.box().question().title("Delete the dish?").cancel().yes("Delete")
+                .irreversible().message("It cannot be brought back.").open());
+        dialog(row, "Number", () -> {
+            DoubleInputDialog dialog = new DoubleInputDialog(shell, "How much?", "Kilograms");
+            dialog.setMax(20.0);
+            dialog.open();
+            say("weight " + dialog.getResult());
+        });
+        dialog(row, "Actions", () -> {
+            ModalFrame dialog = new ModalFrame(shell, "More");
+            for (String name : new String[]{"Merge", "Move to another table", "Split", "Discount card", "Reserve"}) {
+                dialog.addControl(parent -> new SquareButton(parent, SWT.PUSH).setText(name));
+            }
+            dialog.open();
+        });
+        dialog(row, "Countdown", () -> new CountdownDialog(shell, 5, () -> say("time is out")).open());
+    }
+
+    /** Opened later: the test bridge waits until the tap is handled, and a dialog takes as long as it is open. */
+    private void dialog(Composite row, String name, Runnable open) {
+        SquareButton button = new SquareButton(row, SWT.NONE);
+        button.setText(name);
+        button.addListener(SWT.Selection, e -> shell.getDisplay().asyncExec(open));
+    }
+
     private OrderCard card(Composite row, String... order) {
         OrderCard card = new OrderCard(row, order);
         card.onTap(shown -> {
@@ -195,7 +258,7 @@ public final class Gallery {
 
     private Composite row(String name) {
         Composite row = new Composite(page, SWT.NONE);
-        row.setLayout(new GridLayout(7, false));
+        row.setLayout(new GridLayout(9, false));
         label(row, "caption", name).setLayoutData(new GridData());
 
         return row;

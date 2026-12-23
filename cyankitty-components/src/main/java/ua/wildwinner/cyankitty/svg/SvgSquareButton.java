@@ -1,123 +1,60 @@
 package ua.wildwinner.cyankitty.svg;
 
-import org.eclipse.nebula.cwt.svg.SvgGraphic;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.events.PaintEvent;
-import org.eclipse.swt.graphics.*;
+import org.eclipse.swt.graphics.Color;
+import org.eclipse.swt.graphics.Image;
+import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.widgets.Composite;
 import ua.wildwinner.cyankitty.squarebutton.SquareButton;
 
-import java.lang.reflect.Field;
+import java.util.HashMap;
+import java.util.Map;
 
-
+/** The icon has its own colours, or the one of {@link SvgDescription#getColorSupplier}, or of the text when disabled. */
 public class SvgSquareButton extends SquareButton {
 
     private SvgDescription svgDescription;
-    private int defaultFill = -1;
+    /** In its own colours. */
+    private Image icon;
+    /** Drawn in one colour. */
+    private final Map<RGB, Image> colored = new HashMap<>();
 
     public SvgSquareButton(Composite parent, int style) {
         super(parent, style);
-        addPaintListener(SvgSquareButton.this::paintControl);
+        addListener(SWT.Dispose, e -> disposeIcons());
     }
 
     public void setSvgDocument(SvgDescription svgDescription) {
+        disposeIcons();
         this.svgDescription = svgDescription;
-        initImage();
+        icon = svgDescription == null ? null : new Image(getDisplay(), new SvgImageDescriptor(svgDescription).getImageData());
+        setImage(icon);
     }
 
-    private void initImage() {
-        if (svgDescription == null) {
-            return;
+    private void disposeIcons() {
+        if (icon != null) {
+            icon.dispose();
         }
-        Image src = new Image(null, svgDescription.getIconSize().x, svgDescription.getIconSize().y);
-        ImageData imageData = src.getImageData();
-        imageData.transparentPixel = imageData.getPixel(0, 0);
-        src.dispose();
-        setImage(new Image(null, imageData));
+        colored.values().forEach(Image::dispose);
+        colored.clear();
     }
 
-    private int getRgbIntValue(RGB rgb) {
-        return ((rgb.red & 0xFF) << 16) |
-                ((rgb.green & 0xFF) << 8) |
-                ((rgb.blue & 0xFF));
+    @Override
+    protected Image getPaintedImage() {
+        Color color = image == icon ? getIconColor() : null; // the program may set an image of its own
+
+        return color == null || icon == null ? image : colored.computeIfAbsent(color.getRGB(), this::paintIcon);
     }
 
-    private void setImageColor(Color color) {
-        if (color == null && svgDescription.getColorSupplier() != null) {
-            color = svgDescription.getColorSupplier().apply(this);
+    private Color getIconColor() {
+        if (!isEnabled()) {
+            return inactiveFontColor;
         }
-        Object fill = getPrivateFiledValue(svgDescription.getSvgDocument(), SvgGraphic.class, "fill");
-        if (defaultFill == -1) {
-            Integer intColor = getPrivateFiledValue(fill, fill.getClass(), Object.class, "color");
-            defaultFill = intColor == null ? 0 : intColor;
-        }
-        setPrivateFiledValue(fill, fill.getClass(), Object.class,
-                "color", color != null ? getRgbIntValue(color.getRGB()) : defaultFill);
+
+        return svgDescription == null || svgDescription.getColorSupplier() == null ? null : svgDescription.getColorSupplier().apply(this);
     }
 
-    @Deprecated
-    private static <T> T getPrivateFiledValue(Object parent, Class<?> parentClass, String name) {
-        try {
-            return (T) getPrivateFiled(parentClass, name).get(parent);
-        } catch (IllegalAccessException | NoSuchFieldException e) {
-            return null;
-        }
-    }
-
-    @Deprecated
-    private static Field getPrivateFiled(Class<?> parentClass, String name) throws NoSuchFieldException {
-        Field field = parentClass.getDeclaredField(name);
-        field.setAccessible(true);
-        return field;
-    }
-
-    @Deprecated
-    private static <T> void setPrivateFiledValue(Object parent, Class<?> parentClass, Class<?> baseClass, String name, T value) {
-        while (parentClass != baseClass) {
-            try {
-                Field field = getPrivateFiled(parentClass, name);
-                field.setAccessible(true);
-                field.set(parent, value);
-                field.setAccessible(false);
-                return;
-            } catch (IllegalAccessException | NoSuchFieldException | IllegalArgumentException e) {
-                parentClass = parentClass.getSuperclass();
-            }
-        }
-    }
-
-    @Deprecated
-    private static <T> T getPrivateFiledValue(Object parent, Class<?> parentClass, Class<?> baseClass, String name) {
-        while (parentClass != baseClass) {
-            try {
-                T t = (T) getPrivateFiled(parentClass, name).get(parent);
-                return t;
-            } catch (IllegalAccessException | NoSuchFieldException | IllegalArgumentException e) {
-                parentClass = parentClass.getSuperclass();
-            }
-        }
-        return null;
-    }
-
-    private void paintControl(PaintEvent e) {
-        if (image == null || svgDescription.getSvgDocument() == null) {
-            return;
-        }
-        e.gc.setAntialias(SWT.ON);
-        setImageColor(!isEnabled() ? inactiveFontColor : null);
-        Point svgSize = svgDescription.getSize();
-
-        double scale = Math.min((double) svgDescription.getIconSize().x / svgSize.x,
-                (double) svgDescription.getIconSize().y / svgSize.y);
-        int scaledWidth = (int) (svgDescription.getSize().x * scale);
-        int scaledHeight = (int) (svgDescription.getSize().y * scale);
-
-        int shiftX = (svgDescription.getIconSize().x - scaledWidth) / 2;
-        int shiftY = (svgDescription.getIconSize().y - scaledHeight) / 2;
-
-        Point imagePosition = imagePosition(e.gc);
-
-        svgDescription.getSvgDocument().apply(e.gc, new Rectangle(
-                imagePosition.x + shiftX, imagePosition.y + shiftY, scaledWidth, scaledHeight));
+    private Image paintIcon(RGB color) {
+        return new Image(getDisplay(), new SvgImageDescriptor(svgDescription).getImageData(color));
     }
 }

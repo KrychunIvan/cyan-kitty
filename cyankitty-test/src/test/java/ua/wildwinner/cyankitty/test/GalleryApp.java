@@ -30,6 +30,8 @@ final class GalleryApp implements AutoCloseable {
                 "-Dswtbot.control=true", "-Dswtbot.control.port=" + port, "ua.wildwinner.cyankitty.gallery.Gallery");
         // through the environment: a class path this long may not fit the Windows command line
         builder.environment().put("CLASSPATH", System.getenv("GALLERY_CLASSPATH"));
+        // a web engine outlives its program for a minute and does not share the folder in that time
+        builder.environment().merge("WEBVIEW2_USER_DATA_FOLDER", "/" + port, String::concat);
         process = builder.redirectErrorStream(true).redirectOutput(log.toFile()).start();
         page = SwtPage.connect("http://127.0.0.1:" + port);
         try {

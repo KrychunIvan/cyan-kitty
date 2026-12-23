@@ -1038,6 +1038,9 @@ public class SwtBotControlServer {
             if (q.containsKey("tap")) {
                 Point size = control.getSize();
                 result.set("tapped #" + index + " " + describe(control));
+                if (clickInWebView(control, control.toDisplay(size.x / 2, size.y / 2)) != null) {
+                    return;
+                }
                 postMouse(control, SWT.MouseDown, size.x / 2, size.y / 2, 1);
                 postMouse(control, SWT.MouseUp, size.x / 2, size.y / 2, 1);
                 return;
@@ -1583,20 +1586,22 @@ public class SwtBotControlServer {
         }
         for (long h = OS.GetWindow(OS.GetDesktopWindow(), OS.GW_CHILD); h != 0; h = OS.GetWindow(h, OS.GW_HWNDNEXT)) {
             if (OS.IsWindowVisible(h) && OS.GetWindowThreadProcessId(h, new int[1]) == uiThreadId
-                    && "#32770".equals(windowClass(h)) && !hasSwtChild(h)) {
+                    && "#32770".equals(windowClass(h)) && hasOnlyNativeChildren(h)) {
                 return h;
             }
         }
         return 0;
     }
 
-    private boolean hasSwtChild(long hwnd) {
-        for (long child = OS.GetWindow(hwnd, OS.GW_CHILD); child != 0; child = OS.GetWindow(child, OS.GW_HWNDNEXT)) {
+    /** A shell without anything inside, like the shade behind a dialog, is not a message box either. */
+    private boolean hasOnlyNativeChildren(long hwnd) {
+        long first = OS.GetWindow(hwnd, OS.GW_CHILD);
+        for (long child = first; child != 0; child = OS.GetWindow(child, OS.GW_HWNDNEXT)) {
             if (windowClass(child).startsWith("SWT_")) {
-                return true;
+                return false;
             }
         }
-        return false;
+        return first != 0;
     }
 
     private String describeMessageBox(long box) {

@@ -38,6 +38,16 @@ SquareButton, SvgSquareButton, PhotoButton {
     color: var(--color-on-danger);
 }
 
+.primary-error {
+    background-color: var(--color-dialog-danger);
+    color: var(--color-on-danger);
+}
+
+.primary-warning {
+    background-color: var(--color-dialog-warning);
+    color: var(--color-dialog-on-warning);
+}
+
 .super-group {
     background-color: var(--color-super-group);
     color: var(--color-on-super-group);
@@ -58,8 +68,9 @@ SquareButton:active, SvgSquareButton:active, PhotoButton:active {
     background-color: var(--color-accent-pressed);
 }
 
-.irreversible:active {
+.irreversible:active, .primary-error:active, .primary-warning:active {
     background-color: var(--color-header);
+    color: var(--color-on-header);
 }
 
 .chosen, SquareButton:checked, SvgSquareButton:checked, PhotoButton:checked {
@@ -136,4 +147,213 @@ Card:disabled {
 
 Card:disabled Label {
     color: var(--color-on-disabled);
+}
+
+/* ---- what is typed in and chosen ---- */
+
+Field {
+    border-color: var(--color-border);
+    border-width: 1px;
+    border-radius: calc(var(--radius) / 2);
+    min-height: var(--field);
+    padding: 3px calc(var(--text-body) / 2);
+    gap: calc(var(--gap) / 4);
+}
+
+Field:focus {
+    border-color: var(--color-accent);
+    border-width: 2px;
+}
+
+Field:invalid {
+    border-color: var(--color-danger);
+    border-width: 2px;
+}
+
+Text, .picker, Table {
+    background-color: var(--color-card);
+    color: var(--color-text);
+    font-family: var(--font);
+    font-size: var(--text-body);
+}
+
+.caption {
+    color: var(--color-text-secondary);
+    font-family: var(--font);
+    font-size: var(--text-caption);
+}
+
+.error {
+    color: var(--color-danger);
+    font-family: var(--font);
+    font-size: var(--text-caption);
+}
+
+.spinner {
+    background-color: var(--color-card);
+    padding: 0;
+    gap: calc(var(--gap) / 2);
+}
+
+.spinner > SquareButton {
+    min-height: 0;
+    border-radius: calc(var(--radius) / 2);
+}
+
+CheckBox {
+    background-color: var(--color-card);
+    color: var(--color-text);
+    font-family: var(--font);
+    font-size: var(--text-body);
+    border-radius: calc(var(--radius) / 2);
+    border-width: 0;
+    outline-width: 1px;
+    outline-offset: 1px;
+    padding: 0 calc(var(--gap) / 2);
+    min-height: var(--field);
+}
+
+CheckBox:active {
+    background-color: var(--color-selected);
+}
+
+CheckBox:disabled {
+    color: var(--color-on-disabled);
+}
+
+.choice {
+    border-width: 2px;
+    border-color: var(--color-border-subtle);
+}
+
+.choice:checked {
+    background-color: var(--color-selected);
+    color: var(--color-on-selected);
+    border-color: var(--color-accent);
+}
+
+/* ---- a dialog, the look of ARM: the area with the inputs, the bar with the buttons ---- */
+
+.dialog, .dialog Composite, .dialog ScrolledComposite, .dialog Label, .dialog Field, .dialog RadioButtons, .dialog NumberSpinner {
+    background-color: var(--color-dialog);
+}
+
+.dialog Label {
+    color: var(--color-text);
+    font-family: var(--font);
+    font-size: var(--text-body);
+}
+
+.dialog Field {
+    caption-width: var(--dialog-caption);
+}
+
+/* there is no room on the left in a line of several inputs */
+.dialog .row Field {
+    caption-width: 0;
+}
+
+.dialog .chooser Field {
+    caption-width: var(--dialog-caption);
+}
+
+.dialog .frameless, .dialog .frameless:focus, .dialog .frameless:invalid {
+    border-width: 0;
+    padding: 0 0;
+}
+
+.dialog .error {
+    color: var(--color-dialog-danger);
+    font-size: var(--text-caption);
+}
+
+.dialog .heading {
+    font-weight: bold;
+}
+
+.dialog .title {
+    font-size: var(--dialog-title);
+    font-weight: bold;
+}
+
+.dialog .title-error {
+    color: var(--color-dialog-danger);
+}
+
+.dialog .title-warning {
+    color: var(--color-dialog-warning-text);
+}
+
+.dialog-area {
+    padding: var(--dialog-top) var(--dialog-side) var(--dialog-bottom) var(--dialog-side);
+    gap: var(--dialog-row-gap);
+}
+
+.dialog .header {
+    padding: 0 0 calc(var(--dialog-title-gap) - var(--dialog-row-gap)) 0;
+    gap: calc(var(--gap) / 2);
+}
+
+.dialog .row, .dialog .column {
+    padding: 0;
+    gap: var(--dialog-row-gap);
+}
+
+.dialog .operations {
+    padding: 0;
+    gap: var(--gap);
+}
+
+.dialog .footer {
+    background-color: var(--color-dialog-bar);
+    padding: var(--dialog-bottom) var(--dialog-side);
+    gap: var(--gap);
+}
+
+.dialog .footer SquareButton {
+    font-family: var(--font);
+    font-weight: bold;
+    border-width: 1px;
+    border-color: var(--color-dialog-border);
+}
+
+.dialog .footer .primary {
+    border-color: var(--color-dialog-accent-border);
+}
+
+.dialog .footer .primary-error, .dialog .footer .irreversible {
+    border-color: var(--color-dialog-danger);
+}
+
+.dialog .footer .primary-warning {
+    border-color: var(--color-dialog-warning);
+}
+
+.dialog .footer SquareButton:disabled {
+    border-color: var(--color-disabled);
+}
+
+/* a set of actions: grey all over, the title is larger */
+.styled, .styled Composite, .styled ScrolledComposite, .styled Label {
+    background-color: var(--color-dialog-bar);
+}
+
+.styled .title {
+    font-size: round(1.5 * var(--text-body), 1px);
+}
+
+.styled .dialog-area {
+    padding: var(--dialog-top) var(--dialog-side) 0 var(--dialog-side);
+}
+
+.styled .secondary {
+    min-width: var(--operation-width);
+}
+
+.operation {
+    background-color: var(--color-dialog-operation);
+    font-weight: bold;
+    min-width: var(--operation-width);
+    min-height: var(--operation-height);
+    padding: calc(var(--gap) / 2) var(--text-body);
 }

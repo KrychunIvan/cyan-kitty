@@ -39,6 +39,19 @@ public class SvgImageDescriptor extends ImageDescriptor {
         return computeAlpha(onWhite, onBlack);
     }
 
+    /** All of one colour. */
+    public ImageData getImageData(RGB color) {
+        ImageData data = getImageData();
+        int pixel = data.palette.getPixel(color);
+        for (int y = 0; y < data.height; y++) {
+            for (int x = 0; x < data.width; x++) {
+                data.setPixel(x, y, pixel); // how much of it is in the alpha
+            }
+        }
+
+        return data;
+    }
+
     private ImageData renderOnBackground(Point size, Rectangle svgBounds, int bgColor) {
         Image image = new Image(null, size.x, size.y);
         GC gc = new GC(image);

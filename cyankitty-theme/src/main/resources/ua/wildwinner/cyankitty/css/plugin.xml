@@ -27,6 +27,10 @@
             <widget class="ua.wildwinner.cyankitty.card.Card"/>
         </provider>
 
+        <provider class="ua.wildwinner.cyankitty.css.field.FieldElementProvider">
+            <widget class="ua.wildwinner.cyankitty.input.Field"/>
+        </provider>
+
         <provider class="ua.wildwinner.cyankitty.css.roundedswitch.RoundedSwitchElementProvider">
             <widget class="org.eclipse.nebula.widgets.roundedswitch.RoundedSwitch"/>
         </provider>
@@ -104,6 +108,19 @@
             <property-name name="border-radius"/>
             <property-name name="min-width"/>
             <property-name name="min-height"/>
+        </handler>
+
+        <handler
+                adapter="ua.wildwinner.cyankitty.css.field.FieldElementAdapter"
+                composite="true"
+                handler="ua.wildwinner.cyankitty.css.field.FieldCSSHandler">
+            <property-name name="caption-width"/>
+            <property-name name="border-color"/>
+            <property-name name="border-width"/>
+            <property-name name="border-radius"/>
+            <property-name name="min-height"/>
+            <property-name name="padding"/>
+            <property-name name="gap"/>
         </handler>
 
         <handler

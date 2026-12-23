@@ -3,6 +3,7 @@ mainClassName = 'ua.wildwinner.cyankitty.gallery.Gallery'
 
 dependencies {
     implementation project(':cyankitty-components')
+    implementation project(':cyankitty-web')
     implementation project(':cyankitty-swtbot')
     implementation rootProject.ext.swt(dependencies)
     runtimeOnly rootProject.ext.jface

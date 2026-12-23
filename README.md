@@ -14,6 +14,7 @@ Java 8, Windows x64, SWT 4.9. While the version is 0.x, names may still change. 
 |---|---|
 | `cyankitty-theme` | the CSS engine, the theme and its values; sizes are computed from the screen and the finger |
 | `cyankitty-components` | buttons, `Card<T>` for the data of one object, a paged tiles viewer for any controls, layouts, notifications, toasts |
+| `cyankitty-web` | web pages inside a window, on the Edge WebView2 of Windows, with the colours and sizes of the theme; a date picker |
 | `cyankitty-swtbot` | drives a live SWT program over local HTTP: a server inside it, a Playwright-like client, scenario files |
 | `cyankitty-gallery` | the buttons and cards in every variant on one page, runs on its own |
 | `cyankitty-test` | UI tests: start the gallery in its own JVM and press what a person would press |
@@ -52,6 +53,41 @@ A toggle does not flip itself: its listener calls `setSelection`.
 Java code holds no colours, fonts or sizes; `NoHardcodeTest` watches that. A component can do everything it
 reasonably may, the design system only picks from it.
 
+## Dialogs
+
+```java
+class DishDialog extends FormDialog {
+    protected void createInputs(Composite area) {
+        Composite row = createRow(area);                    // in one line; createColumn(row) for a form of columns
+        code = createTextInput(row, "Code");
+        price = createTextInput(row, "Price");
+        byWeight = createCheckButtonInput(area, "Sold by weight");
+    }
+
+    protected String validate() {
+        return isNumber(price.getText()) ? null : reject(price, "The price is a number, like 130.00");
+    }
+}
+
+Messages.use(() -> mainShell);                              // once
+Messages.box().question().title("Delete the dish?").cancel().yes("Delete").irreversible().open().yes();
+```
+
+Inputs stand in a `GridLayout`, padding and gaps come from the sheet. A control of the program's own goes in the frame
+of `createField(area, "Title")`. A program with its own styles, texts or plugins makes one subclass of `FormDialog`
+and overrides `applyStyles`, `newDateEntry` and the rest there.
+
+## Web pages
+
+```java
+WebViewComposite web = new WebViewComposite(parent, SWT.NONE);
+web.onEvent("paid", args -> close(args[0]));     // the page calls paid("47"); not on the SWT thread
+web.setText(html);                               // may be called at once, waits for the engine
+```
+
+A page uses the variables of `theme.css` as they are: `background: var(--color-card)`. Needs the WebView2 runtime
+and a 64-bit JVM; without them `addEngineFailedListener` tells to show something else.
+
 ## Build
 
 ```
@@ -63,7 +99,7 @@ git config core.hooksPath hooks       once per checkout: no commit of code witho
 ./gradlew publishToMavenLocal         for programs that take it from the local Maven repository
 ```
 
-No jars are kept here: SWT and JFace come from Maven Central, SWTBot from its Eclipse release site.
+No jars are kept here, only the two DLLs of the web module: SWT and JFace come from Maven Central, SWTBot from its Eclipse release site.
 
 ## A component is done when
 
@@ -86,6 +122,11 @@ No jars are kept here: SWT and JFace come from Maven Central, SWTBot from its Ec
 - `setRedraw(false)` and `setRedraw(true)` cost far more than the `setFont` between them.
 - Font height is in points: pixels x 72 / DPI.
 
+- A WebView2 engine that died keeps showing its last picture and reports no error. Only an answer from the page proves
+  it is alive, so `WebViewComposite` asks after every load and starts a new one by itself.
+- Never dispose a window while WebView2 is starting in it: the call hangs, and every later page of the program with it.
+- JNA holds callbacks weakly: one that nothing in Java refers to stops being called after a garbage collection.
+
 ## Not checked yet
 
 Windows scale 125% and 150%, 32-bit SWT, a real touch screen, Windows other than 10.
@@ -93,4 +134,5 @@ Windows scale 125% and 150%, 32-bit SWT, a real touch screen, Windows other than
 ## Licence
 
 MIT, see [LICENSE](LICENSE). One file is under the Apache License 2.0, see [LICENSE-APACHE](LICENSE-APACHE):
-`BaseSquareButton`, changed from the SquareButton of Strategic Network Applications.
+`BaseSquareButton`, changed from the SquareButton of Strategic Network Applications. `cyankitty-web` carries
+`webview.dll`, its Java binding and Microsoft's `WebView2Loader.dll`, see [LICENSE-WEBVIEW](LICENSE-WEBVIEW).

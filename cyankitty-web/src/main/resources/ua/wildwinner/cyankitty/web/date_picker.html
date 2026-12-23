@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="${language}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Date Picker</title>
+<style>
+  /* Laid out as the Windows CalendarDatePicker; the variables are those of theme.css. */
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--font), sans-serif;
+    font-size: var(--text-body);
+    background: var(--color-card);
+    color: var(--color-text);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Square corners and a hairline border, as the flyout has. */
+  .flyout {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 0 var(--gap);
+    border: 1px solid var(--color-border-subtle);
+  }
+
+  /* Header: "Сентябрь 2026" left, two nav glyphs right, rule underneath */
+  .header {
+    display: flex;
+    align-items: center;
+    height: var(--header);
+    padding-left: var(--gap);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .title { flex: 1; font-family: var(--font-strong); font-size: var(--text-title); }
+
+  .chev {
+    width: var(--button);
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-family: 'Segoe MDL2 Assets';
+    font-size: var(--text-body);
+    line-height: 1;
+    cursor: pointer;
+  }
+  .chev:hover  { background: var(--color-surface); }
+  .chev:active { background: var(--color-selected); }
+
+  .weekdays, .days { display: grid; grid-template-columns: repeat(7, 1fr); }
+
+  .weekday {
+    height: var(--row);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-caption);
+  }
+
+  .days { flex: 1; grid-template-rows: repeat(6, 1fr); }
+
+  .day { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+  /* The circle is the inner span, so the hit area stays the whole cell. */
+  .day span {
+    height: 86%;
+    aspect-ratio: 1;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .day:hover  span { background: var(--color-surface); }
+  .day:active span { background: var(--color-selected); }
+
+  .day.adjacent span { color: var(--color-text-secondary); }
+  .day.today    span { border-color: var(--color-accent); color: var(--color-accent); font-family: var(--font-strong); }
+  /* selected after today on purpose: the fill wins when a day is both */
+  .day.selected span { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+
+  .today-btn {
+    height: var(--row);
+    border: 0;
+    background: transparent;
+    color: var(--color-accent);
+    font-family: inherit;
+    font-size: var(--text-body);
+    cursor: pointer;
+  }
+  .today-btn:hover { background: var(--color-surface); }
+</style>
+</head>
+<body>
+<div class="flyout">
+  <div class="header">
+    <div class="title" id="title"></div>
+    <button class="chev" id="prev" title="${previous}">&#xE70E;</button>
+    <button class="chev" id="next" title="${next}">&#xE70D;</button>
+  </div>
+
+  <div class="weekdays" id="weekdays"></div>
+
+  <div class="days" id="days"></div>
+
+  <button class="today-btn" id="todayBtn">${today}</button>
+</div>
+
+<script>
+(function () {
+  // Goes to the Java log through the console bridge.
+  function errp(m) { console.error('[picker] ' + m); }
+
+  var language = document.documentElement.lang;
+
+  /** The name alone, not as a part of a date: languages with cases differ. */
+  function name(date, options) {
+    var text = new Intl.DateTimeFormat(language, options).format(date);
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  for (var day = 1; day <= 7; day++) {
+    var weekday = document.createElement('div');
+    weekday.className = 'weekday';
+    weekday.textContent = name(new Date(2024, 0, day), { weekday: 'short' }); // that January starts on Monday
+    document.getElementById('weekdays').appendChild(weekday);
+  }
+
+  var elTitle = document.getElementById('title');
+  var elDays  = document.getElementById('days');
+
+  var today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  // Until the host pushes a day (see window.__kit_data below), the picker opens on today.
+  var selected = new Date(today.getTime());
+  var view     = new Date(selected.getFullYear(), selected.getMonth(), 1);
+
+  function parseIso(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  }
+
+  function pad(n)   { return (n < 10 ? '0' : '') + n; }
+  function key(d)   { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function same(a, b) { return !!a && !!b && key(a) === key(b); }
+
+  /** Monday first. */
+  function mondayOffset(d) { return (d.getDay() + 6) % 7; }
+
+  function render() {
+    elTitle.textContent = name(view, { month: 'long' }) + ' ' + view.getFullYear();
+
+    // Always six weeks, padded with adjacent-month days.
+    var start = new Date(view.getFullYear(), view.getMonth(), 1 - mondayOffset(view));
+    elDays.innerHTML = '';
+
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      var cell = document.createElement('div');
+      cell.className = 'day'
+          + (d.getMonth() !== view.getMonth() ? ' adjacent' : '')
+          + (same(d, today) ? ' today' : '')
+          + (same(d, selected) ? ' selected' : '');
+
+      var circle = document.createElement('span');
+      circle.textContent = d.getDate();
+      cell.appendChild(circle);
+      cell.onclick = pick(d);
+
+      elDays.appendChild(cell);
+    }
+  }
+
+  function pick(d) {
+    return function () {
+      var iso = key(d);
+      selected = d;
+      // clicking an adjacent-month day walks into that month, as Windows does
+      view = new Date(d.getFullYear(), d.getMonth(), 1);
+      render();
+      if (!window.onDateSelected) {
+        errp('no onDateSelected binding — the host cannot hear this click');
+        return;
+      }
+      try {
+        var sent = window.onDateSelected(iso);
+        if (sent && sent.then) {
+          sent.then(null, function (e) { errp('host rejected ' + iso + ': ' + e); });
+        }
+      } catch (e) {
+        errp('binding threw for ' + iso + ': ' + e);
+      }
+    };
+  }
+
+  function shift(months) {
+    view = new Date(view.getFullYear(), view.getMonth() + months, 1);
+    render();
+  }
+
+  document.getElementById('prev').onclick = function () { shift(-1); };
+  document.getElementById('next').onclick = function () { shift(1); };
+  // picks today like a day click, not just scrolls to its month
+  document.getElementById('todayBtn').onclick = function () { pick(new Date(today.getTime()))(); };
+  document.addEventListener('wheel', function (e) { shift(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+
+  // The host pushes the day to open on instead of re-loading the page: one document for
+  // the life of the popup, so the engine keeps one renderer and reopening costs nothing.
+  window.__kit_data = function (channel, data) {
+    if (channel !== 'date') {
+      return;
+    }
+    // A popup lives for days on a POS, so today moves under it.
+    today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var d = data === null ? new Date(today.getTime()) : parseIso(data); // no date is today
+    if (!d) {
+      errp('ignored a date the host pushed: ' + data);
+      return;
+    }
+    selected = d;
+    view = new Date(d.getFullYear(), d.getMonth(), 1);
+    render();
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

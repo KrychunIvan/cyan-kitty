@@ -10,5 +10,9 @@ test {
     dependsOn configurations.gallery
     mustRunAfter ':cyankitty-components:test' // it measures speed
     inputs.files configurations.gallery
-    doFirst { environment 'GALLERY_CLASSPATH', configurations.gallery.asPath }
+    doFirst {
+        file("$temporaryDir/webview2").deleteDir()
+        environment 'GALLERY_CLASSPATH', configurations.gallery.asPath
+        environment 'WEBVIEW2_USER_DATA_FOLDER', "$temporaryDir/webview2"
+    }
 }

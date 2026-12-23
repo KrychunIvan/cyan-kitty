@@ -6,6 +6,7 @@ import ua.wildwinner.cyankitty.notification.model.NotificationGroup;
 import ua.wildwinner.cyankitty.notification.model.NotificationStyle;
 import ua.wildwinner.cyankitty.notification.model.NotificationType;
 import ua.wildwinner.cyankitty.squarebutton.SquareButton;
+import ua.wildwinner.cyankitty.svg.SvgDescription;
 import ua.wildwinner.cyankitty.svg.SvgSquareButton;
 import ua.wildwinner.cyankitty.svg.SvgSquareButtonFactory;
 import ua.wildwinner.cyankitty.theme.Styles;
@@ -15,6 +16,7 @@ import ua.wildwinner.cyankitty.tiles.TilesViewer;
 import ua.wildwinner.cyankitty.toast.Toasts;
 import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.LabelProvider;
+import org.eclipse.nebula.cwt.svg.SvgDocument;
 import org.eclipse.nebula.widgets.roundedswitch.RoundedSwitch;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.*;
@@ -90,20 +92,63 @@ class ModernUiTest {
         assertEquals(1, viewer.getSelectionIndex());
     }
 
+    /** One document serves many buttons, so the colour of one must not stay in it. */
+    @Test
+    void anSvgIconTakesTheColourOfItsButtonOnly() {
+        SvgDocument square = SvgDocument.load("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24H0z\"/></svg>");
+        SvgSquareButton blue = svgButton(square, new RGB(0, 0, 255));
+        assertEquals(new RGB(0, 0, 255), middle(blue));
+        SvgSquareButton plain = svgButton(square, null);
+        assertEquals(new RGB(0, 0, 0), middle(plain));
+        assertEquals(new RGB(0, 0, 255), middle(blue));
+        plain.setEnabled(false);
+        assertEquals(Styles.color("color.on-disabled").getRGB(), middle(plain));
+        plain.setEnabled(true);
+        assertEquals(new RGB(0, 0, 0), middle(plain));
+    }
+
+    @Test
+    void aLineOfAnSvgIconIsColouredAsWell() {
+        SvgDocument line = SvgDocument.load("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">"
+                + "<path fill=\"none\" stroke=\"#FF0000\" stroke-width=\"12\" d=\"M0 12H24\"/></svg>");
+        assertEquals(new RGB(255, 0, 0), middle(svgButton(line, null)));
+        assertEquals(new RGB(0, 0, 255), middle(svgButton(line, new RGB(0, 0, 255))));
+    }
+
+    private SvgSquareButton svgButton(SvgDocument document, RGB rgb) {
+        SvgSquareButton button = new SvgSquareButton(shell, SWT.NONE);
+        SvgDescription.SvgDescriptionBuilder icon = SvgDescription.builder().svgDocument(document).iconSize(new Point(40, 40));
+        if (rgb != null) {
+            Color color = new Color(display, rgb);
+            button.addListener(SWT.Dispose, e -> color.dispose());
+            icon.colorSupplier(b -> color);
+        }
+        button.setSvgDocument(icon.build());
+        Styles.apply(button);
+        button.setSize(80, 80);
+
+        return button;
+    }
+
+    private RGB middle(Control control) {
+        Image image = new Image(display, 80, 80);
+        Event event = new Event();
+        event.gc = new GC(image);
+        control.notifyListeners(SWT.Paint, event);
+        event.gc.dispose();
+        ImageData data = image.getImageData();
+        image.dispose();
+
+        return data.palette.getRGB(data.getPixel(40, 40));
+    }
+
     @Test
     void anSvgIconIsPaintedInTheButton() {
         SvgSquareButtonFactory factory = () -> () -> new SvgSquareButton(shell, SWT.NONE);
         SvgSquareButton button = factory.create("", "test-icon", new Point(40, 40));
         Styles.apply(button);
         button.setSize(80, 80);
-        Image image = new Image(display, 80, 80);
-        Event event = new Event();
-        event.gc = new GC(image);
-        button.notifyListeners(SWT.Paint, event);
-        event.gc.dispose();
-        ImageData data = image.getImageData();
-        assertEquals(new RGB(255, 0, 0), data.palette.getRGB(data.getPixel(40, 40)));
-        image.dispose();
+        assertEquals(new RGB(255, 0, 0), middle(button));
     }
 
     @Test

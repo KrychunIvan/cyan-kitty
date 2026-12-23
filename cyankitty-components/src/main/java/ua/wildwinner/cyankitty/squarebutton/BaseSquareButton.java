@@ -505,62 +505,6 @@ public class BaseSquareButton extends Canvas {
         return new Point(totalContentWidth, totalContentHeight);
     }
 
-    protected Point imagePosition(GC gc) {
-        gc.setFont(font);
-        Point size = getSize();
-        int x = innerMarginWidth;
-        int y = innerMarginHeight;
-        int width = size.x - innerMarginWidth * 2;
-        int height = size.y - innerMarginHeight * 2;
-        if (text != null || image != null) {
-            int textWidth = 0;
-            int textHeight = 0;
-            int imageWidth = 0;
-            int imageHeight = 0;
-
-            if (image != null) {
-                ImageData imageData = image.getImageData();
-                imageWidth = imageData.width;
-                imageHeight = imageData.height;
-            }
-
-            if (text != null) {
-                int lineH = gc.getFontMetrics().getHeight();
-                for (String ln : wrappedLines(gc, imageWidth, getSize().x)) {
-                    textWidth = Math.max(textWidth, gc.stringExtent(ln).x);
-                    textHeight += lineH;
-                }
-            }
-
-            Point contentSize = calculateContentSize(new Point(textWidth, textHeight), new Point(imageWidth, imageHeight));
-
-            int contentX = x + (width - contentSize.x) / 2;
-            int contentY = y + (height - contentSize.y) / 2;
-
-            int contentCenterX = contentX + contentSize.x / 2;
-            int contentCenterY = contentY + contentSize.y / 2;
-
-            int imageX, imageY;
-
-            int style = getStyle();
-            if ((style & SWT.TOP) != 0) {
-                imageX = contentCenterX - imageWidth / 2;
-                imageY = contentY;
-            } else if ((style & SWT.BOTTOM) != 0) {
-                imageX = contentCenterX - imageWidth / 2;
-                imageY = contentY + textHeight + (text != null ? imagePadding : 0);
-            } else if ((style & SWT.RIGHT) != 0) {
-                imageX = contentX + textWidth + (text != null ? imagePadding : 0);
-                imageY = contentCenterY - imageHeight / 2;
-            } else {
-                imageX = contentX;
-                imageY = contentCenterY - imageHeight / 2;
-            }
-            return new Point(imageX, imageY);
-        }
-        return new Point(x, y);
-    }
-
     /**
      * The text broken into display lines: on explicit line breaks always, and - when SWT.WRAP is set
      * and the button already has a width - greedily word-wrapped to the space left after the icon
@@ -662,7 +606,7 @@ public class BaseSquareButton extends Canvas {
             }
 
             if (image != null) {
-                gc.drawImage(image, imageX, imageY);
+                gc.drawImage(getPaintedImage(), imageX, imageY);
             }
 
             if (text != null) {
@@ -842,6 +786,11 @@ public class BaseSquareButton extends Canvas {
 
     public Point getMinSize() {
         return new Point(minWidth, minHeight);
+    }
+
+    /** Of the size of the image, for a button that has it in several colours. */
+    protected Image getPaintedImage() {
+        return image;
     }
 
     public Image getImage() {

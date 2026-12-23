@@ -1,0 +1,26 @@
+// Pages inside a program: SWT on top of the installed Edge WebView2. Apart from the other components for its
+// native libraries: a program without pages does not carry them.
+dependencies {
+    api project(':cyankitty-components')
+    api 'net.java.dev.jna:jna:5.14.0'
+    api 'net.java.dev.jna:jna-platform:5.14.0'
+    api 'com.google.code.gson:gson:2.8.5'
+    compileOnly rootProject.ext.swt(dependencies) // the program brings its own SWT
+    compileOnly 'org.projectlombok:lombok:1.18.20'
+    annotationProcessor 'org.projectlombok:lombok:1.18.20'
+    testImplementation rootProject.ext.swt(dependencies)
+    testImplementation 'org.slf4j:slf4j-simple:1.7.25'
+}
+
+jar { from(rootProject.file('LICENSE-WEBVIEW')) { into 'META-INF' } }
+
+test {
+    // Engines that share a folder must be started with the same arguments. A new one for every run:
+    // an engine outlives its program for a minute and does not share the folder in that time.
+    doFirst {
+        file("$temporaryDir/webview2").deleteDir()
+        environment 'WEBVIEW2_USER_DATA_FOLDER', "$temporaryDir/webview2/${System.currentTimeMillis()}"
+    }
+    // every class has an engine folder or a theme of its own, and both are set once for a process
+    forkEvery = 1
+}

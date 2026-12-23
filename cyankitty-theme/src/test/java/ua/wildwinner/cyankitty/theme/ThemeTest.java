@@ -105,4 +105,14 @@ class ThemeTest {
         assertTrue(found > 20);
         assertFalse(theme.substitute(sheet).contains("var("));
     }
+
+    /** A page knows no finger and none of our functions. */
+    @Test
+    void aPageGetsCountedValues() {
+        String css = theme(":root { --color-accent: #123456; }").toCss();
+        assertTrue(css.contains("--color-accent: #123456;"), css);
+        assertTrue(css.contains("--text-body: 20px;"), css);
+        assertTrue(css.contains("--font: 'Segoe UI';"), css);
+        assertFalse(Pattern.compile("var\\(|calc\\(|round\\(|clamp\\(|max\\(|min\\(").matcher(css).find(), css);
+    }
 }
