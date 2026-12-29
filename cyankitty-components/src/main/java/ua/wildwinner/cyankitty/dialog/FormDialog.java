@@ -28,6 +28,7 @@ import ua.wildwinner.cyankitty.support.LabelProviderAdapter;
 import ua.wildwinner.cyankitty.support.ModelComparator;
 import ua.wildwinner.cyankitty.support.SelectionAdapterFactory;
 import ua.wildwinner.cyankitty.theme.Styles;
+import ua.wildwinner.cyankitty.support.WindowShadow;
 import ua.wildwinner.cyankitty.toast.Toasts;
 
 import java.util.ArrayList;
@@ -389,7 +390,7 @@ public class FormDialog extends Dialog {
                 enterPressed();
             }
         });
-        Win11Corners.round(newShell);
+        WindowShadow.add(newShell);
     }
 
     @Override

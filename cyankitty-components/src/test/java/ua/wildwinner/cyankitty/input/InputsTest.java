@@ -69,6 +69,14 @@ class InputsTest {
     }
 
     @Test
+    void aCheckBoxTooNarrowForItsTextGrowsDown() {
+        CheckBox box = new CheckBox(shell, "Through the cash register of the bar on the second floor");
+        Point wide = box.computeSize(SWT.DEFAULT, SWT.DEFAULT);
+        assertEquals(wide.y, box.computeSize(wide.x, SWT.DEFAULT).y, "one line when there is room");
+        assertTrue(box.computeSize(wide.x / 4, SWT.DEFAULT).y > wide.y, "the text is cut");
+    }
+
+    @Test
     void aCheckBoxFlipsItself() {
         CheckBox box = new CheckBox(shell, "By weight");
         box.setSize(200, 48);

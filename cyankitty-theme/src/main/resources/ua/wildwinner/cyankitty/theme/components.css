@@ -39,16 +39,6 @@ SquareButton, SvgSquareButton, PhotoButton {
     color: var(--color-on-danger);
 }
 
-.primary-error {
-    background-color: var(--color-dialog-danger);
-    color: var(--color-on-danger);
-}
-
-.primary-warning {
-    background-color: var(--color-dialog-warning);
-    color: var(--color-dialog-on-warning);
-}
-
 .super-group {
     background-color: var(--color-super-group);
     color: var(--color-on-super-group);
@@ -69,7 +59,7 @@ SquareButton:active, SvgSquareButton:active, PhotoButton:active {
     background-color: var(--color-accent-pressed);
 }
 
-.irreversible:active, .primary-error:active, .primary-warning:active {
+.irreversible:active {
     background-color: var(--color-header);
     color: var(--color-on-header);
 }
@@ -157,7 +147,7 @@ Field {
     border-radius: calc(var(--radius) / 2);
     min-height: var(--field);
     padding: 3px calc(var(--text-body) / 2);
-    gap: calc(var(--gap) / 4);
+    gap: var(--input-gap);
 }
 
 Field:focus {
@@ -377,21 +367,17 @@ WarnStepbar {
 
 .dialog .footer SquareButton {
     font-family: var(--font);
-    font-weight: bold;
     border-width: 1px;
     border-color: var(--color-dialog-border);
 }
 
 .dialog .footer .primary {
+    font-family: var(--font-strong);
     border-color: var(--color-dialog-accent-border);
 }
 
-.dialog .footer .primary-error, .dialog .footer .irreversible {
+.dialog .footer .irreversible {
     border-color: var(--color-dialog-danger);
-}
-
-.dialog .footer .primary-warning {
-    border-color: var(--color-dialog-warning);
 }
 
 .dialog .footer SquareButton:disabled {

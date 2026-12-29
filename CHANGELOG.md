@@ -3,6 +3,23 @@
 One version for all modules, X.Y.Z, in `gradle.properties`. Z - a fix or an addition; Y - something a program
 must change its code for; X - only by the owner's decision. While X is 0 nothing is promised yet.
 
+## 0.3.6
+
+- Dialogs, lists of `DropDown` and other pickers and the calendar have the soft shadow of Windows (`WindowShadow.add` for
+  a shell of yours). The lists had a hard one. On Windows 11 the corners are round, too.
+- A toast took a picture of the screen for its corners and shadow: what changed under it stayed old around it. Now the
+  system lays it over the live screen (`LayeredWindow`), with smooth corners and a softer shadow.
+- Dialogs, inputs and toasts have the spacing of WinUI 3: 24 px inside a dialog, 12 under its title and between the rows,
+  8 from an input to its caption and error (`--input-gap`), 16 at the sides of a toast. A dialog is 40 letters wide, a wide
+  one 54, whatever the screen is.
+- Only the main button of a dialog is bold. It is blue in a failure and a warning too: red is for what cannot be undone. The
+  colours of a dialog are those of the theme, they were grey. The sign of a failure stands beside the title
+  (`--dialog-sign`). `.primary-error`, `.primary-warning` and `--color-dialog-on-warning` are gone.
+- `CheckBox` breaks a text that does not fit into lines, it was cut.
+- SWTBot bridge: a shell with nothing but a table in it, as a list is, was taken for a native message box.
+- A tap on the text or the icon of a toast closes it, not only one on its margin.
+- A new toast took the place of one still shown, after another had been closed.
+
 ## 0.3.5
 
 - A `WebTable` is scrolled by a pressed mouse too, and rolls on when let go: some touch screens report a finger as a mouse.

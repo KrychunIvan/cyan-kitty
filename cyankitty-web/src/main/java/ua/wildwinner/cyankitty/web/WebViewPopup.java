@@ -13,6 +13,7 @@ import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Shell;
+import ua.wildwinner.cyankitty.support.WindowShadow;
 import ua.wildwinner.cyankitty.theme.Styles;
 
 import java.io.ByteArrayOutputStream;
@@ -77,7 +78,8 @@ public class WebViewPopup {
     private String date;
 
     public WebViewPopup(Shell parentShell, int width, int height) {
-        shell = new Shell(parentShell, SWT.NO_TRIM | SWT.ON_TOP | SWT.TOOL);
+        shell = new Shell(parentShell, SWT.NO_TRIM | SWT.ON_TOP);
+        WindowShadow.add(shell);
         shell.setSize(width, height);
         shell.setLayout(new FillLayout());
 

@@ -4,6 +4,7 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.Rectangle;
+import org.eclipse.swt.graphics.TextLayout;
 import org.eclipse.swt.widgets.Composite;
 import ua.wildwinner.cyankitty.squarebutton.SquareButton;
 import ua.wildwinner.cyankitty.theme.Styles;
@@ -38,20 +39,28 @@ public class CheckBox extends SquareButton {
 
     @Override
     public Point computeSize(int wHint, int hHint, boolean changed) {
-        GC gc = new GC(this);
-        gc.setAdvanced(true); // as it is drawn
-        gc.setFont(font);
-        Point text = gc.textExtent(getText());
-        gc.dispose();
-        int width = 2 * getInnerMarginWidth() + Styles.pixels("check-box") + Styles.pixels("gap") + text.x;
-        int height = Math.max(getMinSize().y, 2 * getInnerMarginHeight() + Math.max(text.y, Styles.pixels("check-box")));
+        int around = 2 * getInnerMarginWidth() + Styles.pixels("check-box") + Styles.pixels("gap");
+        TextLayout layout = layout(wHint == SWT.DEFAULT ? SWT.DEFAULT : wHint - around);
+        Rectangle text = layout.getBounds();
+        layout.dispose();
+        int width = around + text.width;
+        int height = Math.max(getMinSize().y, 2 * getInnerMarginHeight() + Math.max(text.height, Styles.pixels("check-box")));
 
         return new Point(wHint == SWT.DEFAULT ? Math.max(getMinSize().x, width) : wHint, hHint == SWT.DEFAULT ? height : hHint);
     }
 
+    /** The text, in several lines when there is no room for one. */
+    private TextLayout layout(int width) {
+        TextLayout layout = new TextLayout(getDisplay());
+        layout.setFont(font);
+        layout.setText(getText());
+        layout.setWidth(width == SWT.DEFAULT ? SWT.DEFAULT : Math.max(1, width));
+
+        return layout;
+    }
+
     @Override
     protected void drawContent(GC gc, Rectangle area) {
-        gc.setFont(font);
         int size = Styles.pixels("check-box");
         int x = getInnerMarginWidth();
         int y = (area.height - size) / 2;
@@ -69,6 +78,9 @@ public class CheckBox extends SquareButton {
             gc.drawRoundRectangle(x, y, size - 1, size - 1, arc, arc);
         }
         gc.setForeground(getCurrentColors()[3]);
-        gc.drawString(getText(), x + size + Styles.pixels("gap"), (area.height - gc.getFontMetrics().getHeight()) / 2, true);
+        int left = x + size + Styles.pixels("gap");
+        TextLayout layout = layout(area.width - left - getInnerMarginWidth());
+        layout.draw(gc, left, (area.height - layout.getBounds().height) / 2);
+        layout.dispose();
     }
 }

@@ -325,7 +325,8 @@ class FormDialogTest {
         assertEquals(SWT.OK, cancel.getResultCode());
         MessageDialog plain = message(SWT.ICON_ERROR);
         assertEquals(color("dialog-danger"), plain.title.getForeground().getRGB());
-        assertEquals(color("dialog-danger"), button(plain, 0).getBackground().getRGB(), "a failure is unmistakable");
+        assertNotNull(((Label) plain.title.getParent().getChildren()[0]).getImage(), "a failure is unmistakable");
+        assertEquals(color("accent"), button(plain, 0).getBackground().getRGB(), "red is for what cannot be undone");
         button(plain, 0).notifyListeners(SWT.Selection, new Event());
         assertNull(plain.getShell());
         assertEquals(SWT.OK, plain.getResultCode());

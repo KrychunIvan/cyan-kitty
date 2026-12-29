@@ -155,8 +155,6 @@ public class MessageDialog extends FormDialog {
         createResultButton(footer, primaryCode);
         if (irreversible) {
             WidgetElement.setCSSClass(buttons.get(primaryCode), "primary irreversible");
-        } else if (severity() != null) {
-            WidgetElement.setCSSClass(buttons.get(primaryCode), "primary primary-" + severity());
         }
         if (countdown > 0) {
             buttons.forEach((code, button) -> button.setEnabled(cancelAwake && code != primaryCode));

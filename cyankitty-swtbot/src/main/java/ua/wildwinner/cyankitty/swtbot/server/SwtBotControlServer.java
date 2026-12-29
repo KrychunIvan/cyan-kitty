@@ -1579,7 +1579,7 @@ public class SwtBotControlServer {
     }
 
     /** A visible native MessageBox of the UI thread, or 0. Win32 only, callable from any thread. SWT dialog
-     *  shells share its #32770 class, but their children are SWT windows, a MessageBox has only Static/Button. */
+     *  shells share its #32770 class, but a MessageBox has only Static/Button inside. */
     private long findMessageBox() {
         if (uiThreadId == 0) {
             return 0;
@@ -1597,7 +1597,8 @@ public class SwtBotControlServer {
     private boolean hasOnlyNativeChildren(long hwnd) {
         long first = OS.GetWindow(hwnd, OS.GW_CHILD);
         for (long child = first; child != 0; child = OS.GetWindow(child, OS.GW_HWNDNEXT)) {
-            if (windowClass(child).startsWith("SWT_")) {
+            String type = windowClass(child);
+            if (!type.equals("Static") && !type.equals("Button")) {
                 return false;
             }
         }

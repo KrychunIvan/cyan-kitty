@@ -6,6 +6,7 @@ import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.*;
+import ua.wildwinner.cyankitty.support.WindowShadow;
 
 /** Shows the chosen value and an arrow; a tap, Space or the down key opens a window to choose another. */
 abstract class Picker extends Canvas {
@@ -63,7 +64,8 @@ abstract class Picker extends Canvas {
     }
 
     Shell newPopup() {
-        Shell shell = new Shell(getShell(), SWT.NO_TRIM | SWT.ON_TOP | SWT.TOOL);
+        Shell shell = new Shell(getShell(), SWT.NO_TRIM | SWT.ON_TOP);
+        WindowShadow.add(shell);
         shell.addListener(SWT.Deactivate, e -> shell.getDisplay().asyncExec(this::close));
         shell.addListener(SWT.Traverse, e -> { // Esc would dispose the window
             if (e.detail == SWT.TRAVERSE_ESCAPE) {

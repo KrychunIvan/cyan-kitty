@@ -12,6 +12,7 @@ import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 import ua.wildwinner.cyankitty.progress.BusySpinner;
+import ua.wildwinner.cyankitty.support.WindowShadow;
 import ua.wildwinner.cyankitty.theme.Styles;
 
 import java.util.ArrayList;
@@ -59,7 +60,7 @@ public class RelaxShell {
         message.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
 
         Styles.apply(shell);
-        Win11Corners.round(shell);
+        WindowShadow.add(shell);
         fit();
     }
 

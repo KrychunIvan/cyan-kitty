@@ -47,15 +47,14 @@
     --color-on-group: #1C3A22;
 
     --color-wall: #C3CED4;       /* on the floor plan */
-    /* dialogs, as they are in ARM */
+    /* dialogs */
     --color-dialog: var(--color-card);
-    --color-dialog-bar: #F3F3F3;
-    --color-dialog-border: #D0D0D0;          /* of a secondary button */
+    --color-dialog-bar: var(--color-surface);
+    --color-dialog-border: var(--color-border-subtle);        /* of a secondary button */
     --color-dialog-accent-border: #005AA9;
-    --color-dialog-danger: #C42B1C;
+    --color-dialog-danger: var(--color-danger);
     --color-dialog-warning: #FFB900;
-    --color-dialog-on-warning: #000000;
-    --color-dialog-warning-text: #CC6E00;
+    --color-dialog-warning-text: var(--color-warning-text);
     --color-dialog-operation: #E1E3E6;
     --color-shade: #000000;      /* over what is behind a dialog */
     --shade-alpha: 100;          /* of 255 */
@@ -85,21 +84,22 @@
 
     /* what is typed in */
     --field: max(34px, var(--finger));
+    --input-gap: 8px;            /* to the caption above and the error below */
     --check-box: round(1.3 * var(--text-body), 1px);
     --check-box-border: 1px;
 
-    /* a dialog is never wider than the screen */
-    --dialog-width: max(calc(var(--screen-width) / 2), calc(40 * var(--text-body)));
-    --dialog-wide: max(var(--dialog-width), calc(64 * var(--text-body)));
+    /* a dialog, the spacing of WinUI 3; never wider than the screen */
+    --dialog-width: calc(40 * var(--text-body));
+    --dialog-wide: calc(54 * var(--text-body));
     --message-width: calc(30 * var(--text-body));
-    --dialog-top: 32px;
+    --dialog-top: 24px;
     --dialog-side: 24px;
     --dialog-bottom: 24px;
-    --dialog-title-gap: 24px;
-    --dialog-row-gap: 16px;
+    --dialog-title-gap: 12px;
+    --dialog-row-gap: 12px;
     --dialog-caption: 30%;       /* on the left of an input; 0 puts it above */
-    --dialog-title: round(1.25 * var(--text-body), 1px);
-    --dialog-sign: 0px;          /* beside the title of a failure, var(--icon) shows it */
+    --dialog-title: round(1.4 * var(--text-body), 1px);
+    --dialog-sign: var(--icon);  /* beside the title of a failure; 0px hides it */
     --operation-width: round(13.75 * var(--text-body), 1px);
     --operation-height: round(1.27 * var(--button), 1px);
 
@@ -113,9 +113,12 @@
     /* a message for a moment, above */
     --toast-top: calc(2 * var(--gap));
     --toast-icon: var(--icon);
-    --toast-shadow: var(--gap);
-    --toast-shadow-offset: calc(var(--gap) / 3);
-    --toast-shadow-alpha: 25;
+    --toast-side: 16px;
+    --toast-icon-gap: 14px;
+    --toast-height: max(48px, var(--finger));
+    --toast-shadow: calc(1.5 * var(--gap));
+    --toast-shadow-offset: calc(var(--gap) / 2);
+    --toast-shadow-alpha: 51;
 
     /* a month: a header, the names of the days, six weeks, "today" */
     --date-picker-width: calc(7 * var(--button) + 2 * var(--gap));
