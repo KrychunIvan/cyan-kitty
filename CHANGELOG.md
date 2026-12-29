@@ -3,6 +3,11 @@
 One version for all modules, X.Y.Z, in `gradle.properties`. Z - a fix or an addition; Y - something a program
 must change its code for; X - only by the owner's decision. While X is 0 nothing is promised yet.
 
+## 0.3.5
+
+- A `WebTable` is scrolled by a pressed mouse too, and rolls on when let go: some touch screens report a finger as a mouse.
+- No white page while a long `WebTable` is dragged by its scroll bar: the rows seen before stay until the new ones come.
+
 ## 0.3.4
 
 - `WebTableViewer`, a `WebTable` in place of the `TableViewer` and the `TreeViewer` of JFace: the same content and label

@@ -323,6 +323,22 @@ class WebTableTest {
         untilRows("Hot", "Cold", "Salad");
     }
 
+    /** The rows of a far place are not in the page yet: till they come, those before them are seen, not a white page. */
+    @Test
+    void aFarJumpLeavesNoHole() {
+        List<Item> many = new ArrayList<>();
+        for (int i = 1; i <= 10_000; i++) {
+            many.add(new Item("Dish " + i, i, false));
+        }
+        table.setInput(many);
+        until("the pages", () -> table.getPageCount() > 500);
+        String middle = "((document.elementFromPoint(300, 400).closest('.row') || {}).textContent || 'a hole')";
+        String before = evaluate(middle);
+        assertEquals(before, evaluate("(function () { var s = document.getElementById('scroll'); s.scrollTop = s.scrollHeight / 2;"
+                + " s.dispatchEvent(new Event('scroll')); return " + middle + " })()"));
+        untilTrue("/Dish 50\\d\\d/.test(" + middle + ")");
+    }
+
     @Test
     void anOptionalColumnGivesWay() {
         table.addColumn("Remark", item -> "-").width(10).optional();
@@ -367,6 +383,7 @@ class WebTableTest {
     @Test
     void theLookIsOfTheTheme() {
         table.setSelection(hot);
+        untilTrue("document.querySelector('.selected') !== null");
         assertEquals("true", evaluate("getComputedStyle(document.querySelector('.selected')).boxShadow.indexOf('rgb(18, 52, 86)') === 0"));
         assertEquals(Styles.pixels("row") + "px", evaluate("getComputedStyle(document.querySelector('.row')).height"));
         assertFalse(Pattern.compile("#[0-9A-Fa-f]{6}|\\b([2-9]|\\d{2,})px").matcher(WebViewPopup.readResource("table.html")).find());

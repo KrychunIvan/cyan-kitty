@@ -48,7 +48,10 @@
   .title.sorted.down::after { content: '\25BC'; }
 
   /* only as many rows as fit are in the page; nothing outside a row depends on it */
-  #body { position: relative; }
+  #body { position: relative; overflow: clip; }
+  /* stays where it is when the browser scrolls, and is moved together with its rows: there is never a hole to see */
+  #view { position: sticky; top: calc(0.85 * var(--row)); height: 0; }
+  .bare #view { top: 0; }
   .row {
     position: absolute;
     left: 0;
@@ -77,6 +80,7 @@
   .bare #head { display: none; }
 
   /* rows as high as their texts, one after another */
+  .wrap #view { position: static; height: auto; }
   .wrap .row { position: relative; height: auto; min-height: var(--row); contain: layout paint style; scroll-margin-top: calc(0.85 * var(--row)); }
   .wrap .cell { min-height: var(--row); padding-top: 0.4em; padding-bottom: 0.4em; box-sizing: border-box; }
   .wrap .text { white-space: pre-line; overflow-wrap: anywhere; }
@@ -137,7 +141,7 @@
 </style>
 </head>
 <body>
-<div id="scroll" tabindex="0"><div id="head"></div><div id="body"></div><div id="empty"></div></div>
+<div id="scroll" tabindex="0"><div id="head"></div><div id="body"><div id="view"></div></div><div id="empty"></div></div>
 <div id="wrong"></div>
 
 <script>
@@ -149,12 +153,13 @@
   var scroll = document.getElementById('scroll');
   var head = document.getElementById('head');
   var body = document.getElementById('body');
+  var view = document.getElementById('view');
   var empty = document.getElementById('empty');
   var wrong = document.getElementById('wrong');
 
   var columns = [], selected = [], hidden = {}, template = '';
   var rows = [], tree = false;     // as long as the table, with holes where the page has not been yet
-  var sight = 0, asked = false;
+  var sight = 0, asked = false, wanted = 0; // wanted: where the page stood when it asked
   var drawn = new Map();   // the array of a row -> its element
   var multi = false, wrap = false, images = {};
   var rowHeight = 1, page = 0, pages = 0;
@@ -262,8 +267,26 @@
   /** Brings the page in line with the rows: draws what came into sight, drops what left it, moves the rest. */
   function draw() {
     if (wrap) { flow(); return; }
-    var from = Math.max(0, Math.floor(scroll.scrollTop / rowHeight) - SPARE_ROWS);
-    var to = Math.min(rows.length, Math.ceil((scroll.scrollTop + scroll.clientHeight) / rowHeight) + SPARE_ROWS);
+    var top = scroll.scrollTop;
+    // the rows of a far place are on their way: till then those before them stay, or those that came for a place passed by
+    if (here(top) || !drawn.size) { paint(top); } else if (!asked && here(wanted)) { paint(wanted); }
+    countPages();
+    look(first(top), last(top));
+  }
+
+  function first(top) { return Math.max(0, Math.floor(top / rowHeight) - SPARE_ROWS); }
+
+  function last(top) { return Math.min(rows.length, Math.ceil((top + scroll.clientHeight) / rowHeight) + SPARE_ROWS); }
+
+  function here(top) {
+    for (var i = Math.floor(top / rowHeight); i < Math.min(rows.length, (top + scroll.clientHeight) / rowHeight); i++) {
+      if (!rows[i]) { return false; }
+    }
+    return true;
+  }
+
+  function paint(top) {
+    var from = first(top), to = last(top);
     var now = new Map(), fresh = document.createDocumentFragment();
     for (var i = from; i < to; i++) {
       if (!rows[i]) { continue; }  // on its way
@@ -273,9 +296,8 @@
       now.set(rows[i], e);
     }
     drop(now);
-    body.appendChild(fresh);
-    countPages();
-    look(from, to);
+    view.appendChild(fresh);
+    view.style.transform = 'translateY(' + -top + 'px)';
   }
 
   function put(e, place) {
@@ -301,10 +323,11 @@
     var now = new Map();
     rows.forEach(function (row) { now.set(row, drawn.get(row) || drawRow(row)); });
     drop(now);
-    var place = 0, next = body.firstChild;
+    view.style.transform = '';
+    var place = 0, next = view.firstChild;
     now.forEach(function (e) {
       put(e, place++);
-      if (e === next) { next = next.nextSibling; } else { body.insertBefore(e, next); }
+      if (e === next) { next = next.nextSibling; } else { view.insertBefore(e, next); }
     });
     countPages();
   }
@@ -316,6 +339,7 @@
     if (block !== sight || missing && !asked) {
       sight = block;
       asked = missing;
+      wanted = scroll.scrollTop;
       send('sight', block, missing);
     }
   }
@@ -339,7 +363,7 @@
 
   function resized() {
     // what is laid out, not the variable: it may be a fraction of a pixel on a scaled screen
-    var probe = element('row', body);
+    var probe = element('row', view);
     rowHeight = probe.getBoundingClientRect().height || 1;
     probe.remove();
     body.style.height = wrap ? '' : rows.length * rowHeight + 'px';
@@ -474,11 +498,53 @@
   scroll.addEventListener('pointerdown', function (e) { swiped = false; start = { x: e.clientX, y: e.clientY, row: partOf(e.target, '.row') }; });
   scroll.addEventListener('pointerup', function (e) {
     var along = start && Math.abs(e.clientX - start.x);
-    if (swipes && start && start.row && along > rowHeight / 2 && along > Math.abs(e.clientY - start.y)) {
+    if (swipes && !(grab && grab.moved) && start && start.row && along > rowHeight / 2 && along > Math.abs(e.clientY - start.y)) {
       swiped = true; // the click that follows is not a tap
       send('swipe', start.row.row[0]);
     }
   });
+
+  // A finger scrolls by itself. Some touch screens, and remote desktops, report it as a mouse, which does not.
+  var grab = null, rolling = 0;
+  scroll.addEventListener('pointerdown', function (e) {
+    if (rolling) { swiped = true; } // a tap that stops it chooses nothing
+    stop();
+    grab = e.pointerType === 'mouse' && e.button === 0 && e.target !== scroll && e.target.tagName !== 'INPUT'
+      ? { x: e.clientX, y: e.clientY, top: scroll.scrollTop, moved: false, speed: 0, at: e.timeStamp, last: e.clientY } : null;
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!grab) { return; }
+    if (!(e.buttons & 1)) { grab = null; return; } // let go outside the window
+    if (!grab.moved) {
+      var up = Math.abs(e.clientY - grab.y);
+      if (up < rowHeight / 4 || up < Math.abs(e.clientX - grab.x)) { return; }
+      grab.moved = true;
+      grab.y = e.clientY; // no jump
+      swiped = true;      // the click that follows is not a tap
+    }
+    scroll.scrollTop = grab.top + grab.y - e.clientY;
+    var passed = Math.max(1, e.timeStamp - grab.at);
+    grab.speed = 0.6 * grab.speed + 0.4 * (grab.last - e.clientY) / passed;
+    grab.at = e.timeStamp;
+    grab.last = e.clientY;
+  });
+  document.addEventListener('pointerup', function (e) {
+    if (grab && grab.moved && e.timeStamp - grab.at < 60) { roll(Math.max(-5, Math.min(5, grab.speed)), performance.now()); }
+    grab = null;
+  });
+  scroll.addEventListener('wheel', stop, { passive: true });
+
+  function stop() { cancelAnimationFrame(rolling); rolling = 0; }
+
+  /** Slows down by a half every fifth of a second. @param speed in pixels a millisecond */
+  function roll(speed, before) {
+    if (Math.abs(speed) < 0.05) { rolling = 0; return; }
+    rolling = requestAnimationFrame(function (now) {
+      var passed = Math.max(0, now - before);
+      scroll.scrollTop += speed * passed;
+      roll(speed * Math.pow(0.5, passed / 200), now);
+    });
+  }
 
   document.addEventListener('contextmenu', function (e) {
     if (e.target.tagName === 'INPUT') { return; }

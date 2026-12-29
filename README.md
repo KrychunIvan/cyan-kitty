@@ -128,7 +128,7 @@ viewer.setInput(lines);
 What is not there: items (`TableItem`, `TreeItem`), `add` and `remove` (change the input and `refresh`),
 `EditingSupport` (`column.onEdit`), `addTreeListener` (`getTable().addExpandListener`).
 
-The mouse and the finger belong to the page, SWT does not hear of them. Mouse listeners on the table are silent: use
+The wheel, a finger and a pressed mouse scroll the table. The mouse and the finger belong to the page, SWT does not hear of them. Mouse listeners on the table are silent: use
 `addTapListener`, `addSwipeListener`, `addSelectionListener`, and `SWT.MenuDetect` for the right button. `DragSource`,
 `DropTarget` and `SWT.DragDetect` do not work either; `addDragSupport` and `addDropSupport` of the viewer throw.
 

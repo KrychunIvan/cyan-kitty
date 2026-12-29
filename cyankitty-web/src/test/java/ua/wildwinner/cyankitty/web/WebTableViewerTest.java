@@ -453,6 +453,30 @@ class WebTableViewerTest {
         untilTrue("document.getElementById('scroll').scrollTop === 0");
     }
 
+    /** Of a touch screen that reports a finger as a mouse. */
+    @Test
+    void aPressedMouseScrollsAndChoosesNothing() {
+        viewer.setInput(IntStream.range(0, 200).mapToObj(i -> new Item("Line " + i, i)).collect(Collectors.toList()));
+        untilTrue("document.querySelectorAll('.row').length > 5");
+        table.addTapListener((element, column) -> heard.add("tap " + element));
+        table.addSwipeListener(element -> heard.add("swipe " + element));
+        untilTrue("document.querySelector('.swipes') !== null");
+        evaluate("(function () { var row = " + row("Line 5") + ".querySelector('.text');"
+                + "[['pointerdown', 500], ['pointermove', 460], ['pointermove', 260], ['pointerup', 260], ['click', 260]].forEach(function (e) {"
+                + " row.dispatchEvent(new PointerEvent(e[0], {bubbles: true, pointerType: 'mouse', buttons: 1, clientX: 50, clientY: e[1]})) }) })()");
+        untilTrue("document.getElementById('scroll').scrollTop >= 200");
+        String tap = "(function () { var row = document.elementFromPoint(300, 400);"
+                + "['pointerdown', 'click'].forEach(function (what) { row.dispatchEvent(new PointerEvent(what, {bubbles: true})) }) })()";
+        evaluate(tap); // stops the rolling
+        double stopped = Double.parseDouble(evaluate("document.getElementById('scroll').scrollTop"));
+        evaluate(tap);
+        until("the tap", () -> !heard.isEmpty());
+        assertTrue(heard.get(0).startsWith("tap Line"), heard.toString());
+        until("the choice", () -> heard.size() == 2);
+        assertTrue(heard.get(1).startsWith("chose"), heard.toString());
+        assertEquals(stopped, Double.parseDouble(evaluate("document.getElementById('scroll').scrollTop")));
+    }
+
     @Test
     void theHeaderAndAColumnAreTakenAway() {
         WebTableColumn<Object> stock = viewer.addColumn("Stock").visible(false);
