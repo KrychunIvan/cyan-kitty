@@ -143,7 +143,11 @@ class NotificationPopup extends AbstractNotificationPopup {
         if (expired) return;
         expired = true;
         expireCallbacks.forEach(this::safeRun);
-        closeFade();
+        if (getShell() == null) {
+            close(); // it has waited for its turn in vain
+        } else {
+            closeFade();
+        }
     }
 
     void whenExpired(Runnable cb) {
@@ -257,7 +261,7 @@ class NotificationPopup extends AbstractNotificationPopup {
                 .build()
         );
 
-        Label titleLabel = new Label(content, SWT.NONE);
+        Label titleLabel = new Label(content, SWT.WRAP);
         titleLabel.setText(title.isEmpty() ? typeName(notifType) : title);
         titleLabel.setFont(titleFont);
         titleLabel.setForeground(titleColor);
@@ -266,7 +270,7 @@ class NotificationPopup extends AbstractNotificationPopup {
                 .top(new FormAttachment(0, 0))
                 .left(new FormAttachment(0, 0))
                 .right(new FormAttachment(closeBtn, -gap / 2))
-                .build()
+                .build(textWidth - closeBtn.computeSize(SWT.DEFAULT, SWT.DEFAULT).x - gap, -1)
         );
         closeBtn.addMouseTrackListener(new MouseTrackAdapter() {
             @Override public void mouseEnter(MouseEvent e) { closeBtn.setForeground(closeHoverColor); }
@@ -387,7 +391,7 @@ class NotificationPopup extends AbstractNotificationPopup {
                     .svgDocument(svg)
                     .iconSize(new Point(iconSize, iconSize))
                     .build();
-            svgIcon = new SvgImageDescriptor(desc).createImage();
+            svgIcon = new Image(display, new SvgImageDescriptor(desc).getImageData(style.getIconColor()));
             return svgIcon;
         } catch (Exception e) {
             log.warn("Could not load notification SVG icon: {}", path);

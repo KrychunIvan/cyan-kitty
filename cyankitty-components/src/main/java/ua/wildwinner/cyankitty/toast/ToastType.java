@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum ToastType {
     INFO("toast-info"),
+    /** Something is done, maybe with a button to take it back. */
+    SUCCESS("toast-success"),
     WARNING("toast-warning"),
     ERROR("toast-error");
 

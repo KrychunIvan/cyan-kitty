@@ -62,4 +62,13 @@ public class DropDown extends Picker {
         popup.layout();
         table.showSelection();
     }
+
+    /** Whole rows. */
+    @Override
+    void shrink(Shell popup, int height) {
+        int border = 2 * table.getBorderWidth();
+        popup.setSize(popup.getSize().x, Math.max(1, (height - border) / table.getItemHeight()) * table.getItemHeight() + border);
+        popup.layout();
+        table.showSelection();
+    }
 }

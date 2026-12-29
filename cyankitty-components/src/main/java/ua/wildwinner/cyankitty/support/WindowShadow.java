@@ -40,7 +40,13 @@ public final class WindowShadow {
         }
     }
 
+    /** For a window that is white above. */
     public static void add(Shell shell) {
+        add(shell, SWT.TOP);
+    }
+
+    /** @param whiteSide SWT.TOP or SWT.RIGHT, where a white line one pixel thick is not noticed */
+    public static void add(Shell shell, int whiteSide) {
         if (DWM == null) {
             return;
         }
@@ -50,8 +56,9 @@ public final class WindowShadow {
                 return; // on Windows 11 the shadow comes with the corners
             }
             set(hwnd, DWMWA_NCRENDERING_POLICY, DWMNCRP_ENABLED);
-            // There is no shadow without a frame. It takes one line of the window, which turns white: the top one.
-            DWM.DwmExtendFrameIntoClientArea(hwnd, new int[]{0, 0, 1, 0});
+            // There is no shadow without a frame. It takes one line of the window, which turns white.
+            boolean right = whiteSide == SWT.RIGHT;
+            DWM.DwmExtendFrameIntoClientArea(hwnd, new int[]{0, right ? 1 : 0, right ? 0 : 1, 0});
         } catch (Throwable t) {
             log.debug("DWM gives no shadow", t);
         }

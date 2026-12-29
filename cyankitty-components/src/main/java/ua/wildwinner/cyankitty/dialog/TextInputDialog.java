@@ -1,12 +1,11 @@
 package ua.wildwinner.cyankitty.dialog;
 
 import lombok.Getter;
-import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
-/** One line of text; OK stays off until it matches the pattern. */
+/** One line of text; it is saved only when it matches the pattern. */
 public class TextInputDialog extends FormDialog {
 
     private final String label;
@@ -38,14 +37,8 @@ public class TextInputDialog extends FormDialog {
     }
 
     @Override
-    public void create() {
-        super.create();
-        text.addModifyListener(e -> refreshOk());
-        refreshOk();
-    }
-
-    private void refreshOk() {
-        getFooterButton(IDialogConstants.OK_ID).setEnabled(input().matches(accepted));
+    protected String validate() {
+        return input().matches(accepted) ? null : reject(text, text(input().isEmpty() ? "empty" : "no-match"));
     }
 
     private String input() {

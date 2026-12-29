@@ -7,8 +7,13 @@ import ua.wildwinner.cyankitty.theme.Styles;
 import ua.wildwinner.cyankitty.theme.Theme;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -210,5 +215,22 @@ class RelaxShellTest {
         });
         assertTrue(told.contains("No connection"), told);
         assertFalse(told.contains("COVERED"), told);
+    }
+
+    /** Two taps one after another: the second call starts in the middle of the first and is over sooner. */
+    @Test
+    void aCallInsideAnotherLeavesTheOuterOneShown() throws Exception {
+        List<String> seen = new ArrayList<>();
+        CountDownLatch outer = new CountDownLatch(1);
+        Executor background = task -> new Thread(task).start();
+        display.asyncExec(() -> {
+            relax.during("Inner", background, () -> { });
+            seen.add(relax.isVisible() + " " + relax.getMessage() + " " + shell.isEnabled());
+            outer.countDown();
+        });
+        relax.during("Outer", background, outer::await);
+        assertEquals(Arrays.asList("true Outer false"), seen);
+        assertFalse(relax.isVisible());
+        assertTrue(shell.isEnabled());
     }
 }

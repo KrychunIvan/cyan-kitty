@@ -3,12 +3,14 @@ package ua.wildwinner.cyankitty.input;
 import org.eclipse.e4.ui.css.swt.dom.WidgetElement;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionListener;
+import org.eclipse.swt.graphics.GC;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.*;
 import ua.wildwinner.cyankitty.squarebutton.SquareButton;
 
-/** A whole number between two big buttons. Its value is always what is on the screen, kept within the limits. */
+/** A whole number and two buttons on the right of it, "less" and "more". Its value is always what is on the screen, kept within the limits. */
 public class NumberSpinner extends Composite {
 
     private static final String MINUS = "\u2212";
@@ -24,11 +26,12 @@ public class NumberSpinner extends Composite {
     public NumberSpinner(Composite parent) {
         super(parent, SWT.NONE);
         WidgetElement.setCSSClass(this, "spinner");
-        setLayout(new GridLayout(3, false));
-        less = step(MINUS, -1);
-        text = new Text(this, SWT.SINGLE | SWT.CENTER);
+        setLayout(new GridLayout(5, false));
+        text = new Text(this, SWT.SINGLE);
         text.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, true));
+        less = step(MINUS, -1);
         more = step("+", 1);
+        addListener(SWT.MouseDown, e -> text.setFocus()); // above and below the line of text
         text.addListener(SWT.Verify, e -> {
             String typed = text.getText().substring(0, e.start) + e.text + text.getText().substring(e.end);
             e.doit = typed.matches(minimum < 0 ? "-?\\d{0,9}" : "\\d{0,9}");
@@ -75,13 +78,43 @@ public class NumberSpinner extends Composite {
     }
 
     private SquareButton step(String sign, int direction) {
-        SquareButton button = new SquareButton(this, SWT.NONE);
-        WidgetElement.setCSSClass(button, "on-card");
+        Composite divider = new Composite(this, SWT.NONE);
+        WidgetElement.setCSSClass(divider, "divider");
+        GridData line = new GridData(SWT.CENTER, SWT.FILL, false, true);
+        line.widthHint = 1;
+        line.heightHint = 1;
+        divider.setLayoutData(line);
+        SquareButton button = new Step(this);
         button.setText(sign);
+        button.setEveryTap(true);
         button.setLayoutData(new GridData(SWT.CENTER, SWT.FILL, false, true));
         button.addListener(SWT.Selection, e -> setSelection(limit((long) getSelection() + direction * increment)));
 
         return button;
+    }
+
+    /** Paints its sign itself: that of a font stands lower than the middle. */
+    private static class Step extends SquareButton {
+
+        Step(Composite parent) {
+            super(parent, SWT.NONE);
+            WidgetElement.setCSSClass(this, "step");
+        }
+
+        @Override
+        protected void drawContent(GC gc, Rectangle r) {
+            gc.setFont(font);
+            int length = Math.round(gc.getFontMetrics().getHeight() / 6f); // halves, so that both lines cross in the middle
+            int width = Math.max(1, Math.round(length / 7f));
+            int x = r.x + r.width / 2;
+            int y = r.y + r.height / 2;
+            gc.setAntialias(SWT.OFF);
+            gc.setBackground(currentFontColor);
+            gc.fillRectangle(x - length, y - width, 2 * length, 2 * width);
+            if (!MINUS.equals(text)) {
+                gc.fillRectangle(x - width, y - length, 2 * width, 2 * length);
+            }
+        }
     }
 
     private int limit(long value) {

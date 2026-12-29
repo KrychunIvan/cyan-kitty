@@ -90,7 +90,7 @@ class ProgressTest {
         assertEquals(Styles.pixels("spinner"), spinner.getSize().x);
         ImageData first = paint(spinner);
         assertNotNull(areaOf(first, "color.accent"));
-        assertNotNull(areaOf(first, "color.border-subtle"));
+        assertNotNull(areaOf(first, "color.disabled-border"));
         run(200);
         ImageData second = paint(spinner);
         assertFalse(Arrays.equals(first.data, second.data), "it turns");
@@ -103,6 +103,29 @@ class ProgressTest {
         paint(spinner);
         run(200);
         assertFalse(Arrays.equals(hidden, paint(spinner).data), "and goes on when shown");
+    }
+
+    /** Wherever it waits it is a ring, not a white square: a coloured panel, a chosen card, a picture. */
+    @Test
+    void theSpinnerHasTheBackgroundOfWhatItStandsOn() {
+        BusySpinner spinner = new BusySpinner(shell);
+        spinner.setBounds(30, 30, spinner.getDiameter(), spinner.getDiameter());
+        for (String color : new String[]{"color.background", "color.selected"}) {
+            shell.setBackground(Styles.color(color));
+            ImageData data = paint(spinner);
+            assertEquals(Styles.color(color).getRGB(), data.palette.getRGB(data.getPixel(0, 0)), "the corner");
+            assertEquals(Styles.color(color).getRGB(), data.palette.getRGB(data.getPixel(data.width / 2, data.height / 2)), "inside");
+        }
+        Image picture = new Image(display, 100, 100);
+        GC gc = new GC(picture);
+        gc.setBackground(display.getSystemColor(SWT.COLOR_RED));
+        gc.fillRectangle(30, 30, 1, 1);
+        gc.dispose();
+        shell.setBackgroundImage(picture);
+        ImageData data = paint(spinner);
+        assertEquals(new RGB(255, 0, 0), data.palette.getRGB(data.getPixel(0, 0)), "the picture goes on under it");
+        shell.setBackgroundImage(null);
+        picture.dispose();
     }
 
     @Test

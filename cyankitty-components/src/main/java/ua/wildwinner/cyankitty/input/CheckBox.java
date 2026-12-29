@@ -73,7 +73,7 @@ public class CheckBox extends SquareButton {
             gc.setLineWidth(Math.max(2, size / 8));
             gc.drawPolyline(new int[]{x + size / 4, y + size / 2, x + size * 7 / 16, y + size * 11 / 16, x + size * 3 / 4, y + size * 5 / 16});
         } else {
-            gc.setForeground(Styles.color(enabled ? "color.border" : "color.disabled"));
+            gc.setForeground(Styles.color(enabled ? "color.border" : "color.disabled-border"));
             gc.setLineWidth(Styles.pixels("check-box-border"));
             gc.drawRoundRectangle(x, y, size - 1, size - 1, arc, arc);
         }

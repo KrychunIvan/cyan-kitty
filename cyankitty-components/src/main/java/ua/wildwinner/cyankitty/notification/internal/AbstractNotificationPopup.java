@@ -1,9 +1,9 @@
 package ua.wildwinner.cyankitty.notification.internal;
 
+import ua.wildwinner.cyankitty.support.WindowShadow;
 import ua.wildwinner.cyankitty.theme.Styles;
 import org.eclipse.jface.window.Window;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
@@ -37,7 +37,7 @@ public abstract class AbstractNotificationPopup extends Window {
 
     protected AbstractNotificationPopup(Display display) {
         super(new Shell(display));
-        setShellStyle(SWT.NO_TRIM | SWT.ON_TOP | SWT.NO_FOCUS | SWT.TOOL);
+        setShellStyle(SWT.NO_TRIM | SWT.ON_TOP | SWT.NO_FOCUS);
         this.display = display;
     }
 
@@ -47,7 +47,9 @@ public abstract class AbstractNotificationPopup extends Window {
     @Override
     protected void configureShell(Shell shell) {
         super.configureShell(shell);
+        shell.setBackground(Styles.color("color.card"));
         shell.setBackgroundMode(SWT.INHERIT_FORCE);
+        WindowShadow.add(shell, SWT.RIGHT); // the stripe on the left is coloured
     }
 
     @Override
@@ -64,13 +66,14 @@ public abstract class AbstractNotificationPopup extends Window {
     public boolean close() {
         cancelClose();
         scheduler.shutdownNow();
-        return super.close();
+        boolean closed = super.close();
+        getParentShell().dispose(); // made for this popup alone
+        return closed;
     }
 
     @Override
     protected void initializeBounds() {
-        Point p = getShell().computeSize(Styles.pixels("notification.width"), SWT.DEFAULT);
-        getShell().setSize(p.x, p.y);
+        getShell().pack(); // the texts hold the width; asked for one, FormLayout forgets the margins and cuts the last line
     }
 
     protected void scheduleAutoClose() {
@@ -92,10 +95,6 @@ public abstract class AbstractNotificationPopup extends Window {
 
     protected void placeShell(Shell shell, int stackOffset) {
         Rectangle area = display.getPrimaryMonitor().getClientArea();
-        Point size = shell.getSize();
-        shell.setLocation(
-            area.x + area.width  - size.x - edge,
-            area.y + area.height - size.y - edge - stackOffset
-        );
+        shell.setLocation(area.x + area.width - shell.getSize().x - edge, area.y + Styles.pixels("notification.top") + stackOffset);
     }
 }

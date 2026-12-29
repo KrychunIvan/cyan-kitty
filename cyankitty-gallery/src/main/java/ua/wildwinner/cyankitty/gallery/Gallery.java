@@ -3,28 +3,40 @@ package ua.wildwinner.cyankitty.gallery;
 import ua.wildwinner.cyankitty.dialog.CountdownDialog;
 import ua.wildwinner.cyankitty.dialog.DateRangeInputDialog;
 import ua.wildwinner.cyankitty.dialog.DoubleInputDialog;
+import ua.wildwinner.cyankitty.dialog.IntegerInputDialog;
 import ua.wildwinner.cyankitty.dialog.Messages;
 import ua.wildwinner.cyankitty.dialog.ModalFrame;
 import ua.wildwinner.cyankitty.dialog.NumberRangeInputDialog;
 import ua.wildwinner.cyankitty.dialog.RelaxShell;
 import ua.wildwinner.cyankitty.dialog.SquareButtonColorsDialog;
+import ua.wildwinner.cyankitty.dialog.TextInputDialog;
+import ua.wildwinner.cyankitty.notification.Notifications;
+import ua.wildwinner.cyankitty.toast.Toasts;
 import ua.wildwinner.cyankitty.progress.BusySpinner;
 import ua.wildwinner.cyankitty.progress.WarnStepbar;
 import ua.wildwinner.cyankitty.squarebutton.BaseSquareButton;
 import ua.wildwinner.cyankitty.squarebutton.SquareButton;
+import ua.wildwinner.cyankitty.svg.SvgDescription;
+import ua.wildwinner.cyankitty.svg.SvgSquareButton;
 import ua.wildwinner.cyankitty.swtbot.server.SwtBotControlServer;
 import ua.wildwinner.cyankitty.theme.Styles;
 import ua.wildwinner.cyankitty.theme.Theme;
 import ua.wildwinner.cyankitty.photobutton.PhotoButton;
+import ua.wildwinner.cyankitty.tiles.TilesViewer;
 import org.eclipse.e4.ui.css.swt.dom.WidgetElement;
+import org.eclipse.jface.viewers.ArrayContentProvider;
+import org.eclipse.jface.viewers.LabelProvider;
 import org.eclipse.jface.window.Window;
+import org.eclipse.nebula.cwt.svg.SvgDocument;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.ScrolledComposite;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.ImageData;
 import org.eclipse.swt.graphics.PaletteData;
+import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.layout.FillLayout;
+import org.eclipse.swt.layout.FormLayout;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Composite;
@@ -36,6 +48,7 @@ import ua.wildwinner.cyankitty.web.WebViewPopup;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.concurrent.Executor;
+import java.util.stream.IntStream;
 
 /**
  * The buttons and the cards in every variant, on one page: the stand of the UI tests.
@@ -46,6 +59,8 @@ import java.util.concurrent.Executor;
 public final class Gallery {
 
     private static final int OFFSCREEN = -20_000;
+    private static final String PLUS = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">"
+            + "<path d=\"M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z\"/></svg>";
 
     private final Shell shell;
     private final Composite page;
@@ -64,11 +79,14 @@ public final class Gallery {
         page = new Composite(scroll, SWT.NONE);
         page.setLayout(new GridLayout());
         buttons();
+        svgButtons();
         photoButtons();
+        tiles();
         cards();
         pages();
         dialogs();
         waiting();
+        messages();
         Styles.apply(shell, Gallery.class.getClassLoader(), "ua/wildwinner/cyankitty/gallery/gallery.css");
         page.pack();
         scroll.setContent(page);
@@ -157,6 +175,26 @@ public final class Gallery {
         button(others, SWT.NONE, "", "Badge").setBadge("3");
     }
 
+    private void svgButtons() {
+        Composite row = row("SvgSquareButton");
+        svgButton(row, "", "Add");
+        svgButton(row, "", "Add off").setEnabled(false);
+        svgButton(row, "primary", "Add a dish");
+    }
+
+    /** The sign takes the colour of the text. */
+    private SvgSquareButton svgButton(Composite row, String cssClass, String text) {
+        SvgSquareButton button = new SvgSquareButton(row, SWT.LEFT);
+        WidgetElement.setCSSClass(button, cssClass);
+        button.setText(text);
+        int size = Styles.pixels("icon");
+        button.setSvgDocument(SvgDescription.builder().svgDocument(SvgDocument.load(PLUS)).iconSize(new Point(size, size))
+                .colorSupplier(shown -> shown.getCurrentColors()[3]).build());
+        button.addListener(SWT.Selection, e -> say(button.getText()));
+
+        return button;
+    }
+
     private void photoButtons() {
         Composite levels = row("PhotoButton: levels");
         PhotoButton kitchen = photoButton(levels, SWT.TOGGLE, "Kitchen");
@@ -193,6 +231,28 @@ public final class Gallery {
         whole.setPhoto(picture(), SWT.FILL);
         whole.setNote("310.00");
         whole.setBadge("1");
+    }
+
+    private void tiles() {
+        Composite row = row("TilesViewer");
+        Composite place = new Composite(row, SWT.NONE);
+        WidgetElement.setCSSClass(place, "tiles");
+        place.setLayout(new FormLayout());
+        int gap = Styles.pixels("gap");
+        place.setLayoutData(new GridData(4 * 3 * Styles.pixels("finger") + 8 * gap, 2 * Styles.pixels("tile") + gap));
+        TilesViewer<PhotoButton> tiles = new TilesViewer<>(place, SWT.NONE);
+        tiles.setRowCount(2);
+        tiles.setContentProvider(ArrayContentProvider.getInstance());
+        tiles.setLabelProvider(new LabelProvider());
+        tiles.setControlProvider((parent, dish) -> photoButton(parent, SWT.NONE, dish.toString()));
+        button(row, SWT.NONE, "", "Previous page").addListener(SWT.Selection, e -> turn(tiles, -1));
+        button(row, SWT.NONE, "", "Next page").addListener(SWT.Selection, e -> turn(tiles, 1));
+        place.setSize(place.computeSize(SWT.DEFAULT, SWT.DEFAULT)); // the viewer counts the columns by it
+        tiles.setInput(IntStream.rangeClosed(1, 14).mapToObj(i -> "Dish " + i).toArray());
+    }
+
+    private void turn(TilesViewer<?> tiles, int by) {
+        tiles.setSelectionIndex(Math.max(0, Math.min(tiles.getItemCount() - 1, tiles.getSelectionIndex() + by)));
     }
 
     private void cards() {
@@ -242,7 +302,17 @@ public final class Gallery {
     }
 
     private void waiting() {
-        Composite ranges = row("Ranges, colours");
+        Composite ranges = row("Input, colours");
+        dialog(ranges, "Name", () -> {
+            TextInputDialog dialog = new TextInputDialog(shell, "Name of the bill", "Letters and digits", "[\\w ]+");
+            say(dialog.open() == Window.OK ? "name " + dialog.getValue() : "cancelled");
+        });
+        dialog(ranges, "Guests", () -> {
+            IntegerInputDialog dialog = new IntegerInputDialog(shell, "How many guests?", "From 1 to 50");
+            dialog.setMin(1);
+            dialog.setMax(50);
+            say(dialog.open() == Window.OK ? "guests " + dialog.getResult() : "cancelled");
+        });
         dialog(ranges, "Period", () -> {
             DateRangeInputDialog dialog = new DateRangeInputDialog(shell, "Report for a period");
             say(dialog.open() == Window.OK ? "period " + dialog.getFrom() + " - " + dialog.getTo() : "cancelled");
@@ -282,6 +352,17 @@ public final class Gallery {
             steps.clearWarnings();
             if (steps.getCurrentStep() > 1) {
                 steps.warnStep(1);
+            }
+        });
+    }
+
+    private void messages() {
+        Composite row = row("Toast, notification");
+        dialog(row, "Done", () -> Toasts.success("The sauce is removed from the bill"));
+        dialog(row, "Attention", () -> Toasts.warning("The mackerel is in the stop list, it cannot be ordered until the kitchen takes it off"));
+        dialog(row, "Notify", () -> {
+            for (String printer : new String[]{"kitchen", "bar", "cellar", "terrace"}) {
+                Notifications.warning(printer, "The printer of the " + printer + " does not answer");
             }
         });
     }

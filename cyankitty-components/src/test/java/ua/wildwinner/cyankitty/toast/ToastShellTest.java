@@ -48,6 +48,8 @@ class ToastShellTest {
     void aTapOnTheTextClosesIt() {
         ToastShell toast = show("Done");
         label("Done").notifyListeners(SWT.MouseDown, new Event());
+        assertFalse(toast.isDisposed(), "the finger would be lifted over what is under it");
+        label("Done").notifyListeners(SWT.MouseUp, new Event());
         assertTrue(toast.isDisposed());
     }
 
@@ -78,6 +80,16 @@ class ToastShellTest {
         int edge = Styles.pixels("toast.shadow") + Styles.pixels("toast.shadow.offset");
         Rectangle bounds = shell.getBounds();
         return new Rectangle(bounds.x + edge, bounds.y + edge, bounds.width - 2 * edge, bounds.height - 2 * edge);
+    }
+
+    @Test
+    void aLongTextGoesOnBelow() {
+        show("Done");
+        int height = display.getShells()[0].getSize().y;
+        show("The runner is not printed on the printer of the kitchen, " + "the dishes are not sent and stay in the bill ".concat("until it is on"));
+        Rectangle box = box(Arrays.stream(display.getShells()).max(java.util.Comparator.comparingInt(s -> s.getSize().x)).get());
+        assertTrue(box.width <= Styles.pixels("toast.width"), "too wide: " + box);
+        assertTrue(box.height > height - 2 * (Styles.pixels("toast.shadow") + Styles.pixels("toast.shadow.offset")), "cut: " + box);
     }
 
     @Test

@@ -56,6 +56,25 @@ class ButtonGalleryTest {
     }
 
     @Test
+    void anSvgButtonIsPressed() {
+        button("Add").tap();
+        assertThat(app.page.getByText("Pressed: Add")).isVisible();
+        assertThat(button("Add off")).isDisabled();
+    }
+
+    @Test
+    void tilesAreTurnedOver() {
+        Locator last = app.page.locator("PhotoButton").withText("Dish 14");
+        assertThat(last).isHidden();
+        button("Next page").tap();
+        assertThat(last).isVisible();
+        last.tap();
+        assertThat(app.page.getByText("Pressed: Dish 14")).isVisible();
+        button("Previous page").tap();
+        assertThat(last).isHidden();
+    }
+
+    @Test
     void theKeyboardPressesToo() {
         button("Delete").tap();
         button("Normal").press("ENTER");
@@ -67,7 +86,7 @@ class ButtonGalleryTest {
     void opensOnOtherTerminals(String terminal) throws Exception {
         String[] parts = terminal.split("/");
         try (GalleryApp other = new GalleryApp(parts[0], Integer.parseInt(parts[1]))) {
-            assertThat(other.page.locator("SquareButton")).hasCount(32 + 13 + 3 + 8 + 7);
+            assertThat(other.page.locator("SquareButton")).hasCount(32 + 13 + 3 + 3 + 8 + 2 + 8 + 9 + 3);
             String name = "buttons-" + parts[0] + "-" + parts[1];
             other.screenshot(name);
             assertTrue(Files.size(Paths.get("build", "gallery", name + ".png")) > 0);

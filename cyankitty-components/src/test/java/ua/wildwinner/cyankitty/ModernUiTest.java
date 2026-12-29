@@ -2,6 +2,7 @@ package ua.wildwinner.cyankitty;
 
 import ua.wildwinner.cyankitty.support.FormDataUtils;
 import ua.wildwinner.cyankitty.notification.Notifications;
+import ua.wildwinner.cyankitty.notification.model.Notification;
 import ua.wildwinner.cyankitty.notification.model.NotificationGroup;
 import ua.wildwinner.cyankitty.notification.model.NotificationStyle;
 import ua.wildwinner.cyankitty.notification.model.NotificationType;
@@ -16,6 +17,7 @@ import ua.wildwinner.cyankitty.tiles.TilesViewer;
 import ua.wildwinner.cyankitty.toast.Toasts;
 import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.LabelProvider;
+import org.eclipse.jface.window.Window;
 import org.eclipse.nebula.cwt.svg.SvgDocument;
 import org.eclipse.nebula.widgets.roundedswitch.RoundedSwitch;
 import org.eclipse.swt.SWT;
@@ -24,9 +26,12 @@ import org.eclipse.swt.layout.FormLayout;
 import org.eclipse.swt.widgets.*;
 import org.junit.jupiter.api.*;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -90,6 +95,27 @@ class ModernUiTest {
         assertEquals("Dish number 0", viewer.getControls().get(0).getText());
         viewer.setSelectionIndex(1);
         assertEquals(1, viewer.getSelectionIndex());
+    }
+
+    /** Also after a resize, which lays them out anew. */
+    @Test
+    void theTilesAreAsWideAsTheyNeedOnTheColourBelow() {
+        shell.setBackground(Styles.color("color.background"));
+        TilesViewer<PhotoButton> viewer = new TilesViewer<>(shell, SWT.NONE);
+        viewer.setContentProvider(ArrayContentProvider.getInstance());
+        viewer.setLabelProvider(new LabelProvider());
+        viewer.setControlProvider((parent, data) -> new PhotoButton(parent, SWT.NONE));
+        for (int width : new int[]{900, 1300}) {
+            shell.setSize(width, 700);
+            shell.notifyListeners(SWT.Resize, new Event());
+            viewer.setInput(IntStream.range(0, 40).mapToObj(i -> "Dish " + i).toArray());
+            shell.layout(true, true);
+            PhotoButton tile = viewer.getControls().get(0);
+            assertTrue(tile.getSize().x >= 3 * Styles.pixels("finger"), "squeezed to " + tile.getSize().x);
+            for (Composite around = tile.getParent(); around != shell; around = around.getParent()) {
+                assertEquals(shell.getBackground(), around.getBackground());
+            }
+        }
     }
 
     /** One document serves many buttons, so the colour of one must not stay in it. */
@@ -167,6 +193,116 @@ class ModernUiTest {
         assertNotNull(getClass().getResource(error.getSvgIconPath()));
         assertEquals(error.getBodyColor(), NotificationStyle.builder().build().getBodyColor());
         assertFalse(NotificationType.INFO.displayName().isEmpty());
+    }
+
+    /** The main button of a screen is on the right below. */
+    @Test
+    void notificationsStandAboveAndNoMoreThanThree() {
+        int before = display.getShells().length;
+        for (int i = 1; i <= 5; i++) {
+            Notifications.warning("group " + i, "Printer " + i);
+        }
+        assertTrue(waitFor(() -> notifications().size() >= 3));
+        IntStream.range(0, 50).forEach(i -> display.readAndDispatch());
+        Rectangle screen = display.getPrimaryMonitor().getClientArea();
+        List<Shell> shown = notifications();
+        try {
+            assertEquals(3, shown.size());
+            for (Shell popup : shown) {
+                Rectangle place = popup.getBounds();
+                assertTrue(place.y + place.height < screen.y + screen.height / 2, "below: " + place);
+            }
+            assertTrue(Arrays.stream(display.getShells()).filter(Shell::isVisible).flatMap(s -> Arrays.stream(s.getChildren()))
+                    .anyMatch(c -> c instanceof Label && ((Label) c).getText().contains("2")), "how many wait");
+            Notifications.expireGroup("group 1");
+            Notifications.expireGroup("group 2");
+            assertTrue(waitFor(() -> texts().contains("Printer 5")), "the next ones come");
+        } finally {
+            IntStream.rangeClosed(1, 5).forEach(i -> Notifications.expireGroup("group " + i));
+            assertTrue(waitFor(() -> notifications().isEmpty()));
+            assertTrue(waitFor(() -> display.getShells().length == before), "windows are left behind");
+        }
+    }
+
+    /** Every length, for the last word to come to the very end of the line. */
+    @Test
+    void theTextOfANotificationIsNotCut() {
+        List<String> cut = new ArrayList<>();
+        StringBuilder text = new StringBuilder("The printer of the bar");
+        for (int i = 0; i < 40; i++) {
+            Notifications.registerGroup(NotificationGroup.id(text.toString()).title(text.toString()).warning().build());
+            Notifications.warning(text.toString(), text.toString());
+            assertTrue(waitFor(() -> texts().contains(text)));
+            Shell popup = notifications().get(0);
+            assertEquals(Styles.pixels("notification.width"), popup.getSize().x);
+            for (Label label : labels(popup)) {
+                int needed = label.computeSize(label.getSize().x, SWT.DEFAULT).y;
+                int room = popup.getClientArea().height - display.map(label, popup, 0, 0).y;
+                if (label.isVisible() && !label.getText().isEmpty() && Math.min(room, label.getSize().y) < needed) {
+                    cut.add(label.getText() + ": " + room + " of " + needed);
+                }
+            }
+            Notifications.expireGroup(text.toString());
+            assertTrue(waitFor(() -> notifications().isEmpty()));
+            text.append(i % 5 == 4 ? ' ' : 'i');
+        }
+        assertEquals(new ArrayList<>(), cut);
+    }
+
+    private List<Label> labels(Composite parent) {
+        List<Label> labels = new ArrayList<>();
+        for (Control child : parent.getChildren()) {
+            if (child instanceof Label) {
+                labels.add((Label) child);
+            } else if (child instanceof Composite) {
+                labels.addAll(labels((Composite) child));
+            }
+        }
+        return labels;
+    }
+
+    private List<Shell> notifications() {
+        return Arrays.stream(display.getShells()).filter(s -> s != shell && s.isVisible() && s.getData() instanceof Window).collect(Collectors.toList());
+    }
+
+    private String texts() {
+        StringBuilder texts = new StringBuilder();
+        notifications().forEach(s -> collect(s, texts));
+        return texts.toString();
+    }
+
+    private void collect(Composite parent, StringBuilder texts) {
+        for (Control child : parent.getChildren()) {
+            if (child instanceof Label) {
+                texts.append(((Label) child).getText()).append('\n');
+            } else if (child instanceof Composite) {
+                collect((Composite) child, texts);
+            }
+        }
+    }
+
+    @Test
+    void theSignOfANotificationIsSeen() {
+        for (NotificationType type : new NotificationType[]{NotificationType.INFO, NotificationType.WARNING, NotificationType.ERROR}) {
+            assertTrue(contrast(type.getStyle().getIconColor(), type.getStyle().getAccentColor()) >= 3, type.id());
+        }
+    }
+
+    private double contrast(RGB one, RGB other) {
+        double a = luminance(one);
+        double b = luminance(other);
+
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }
+
+    private double luminance(RGB rgb) {
+        return 0.2126 * linear(rgb.red) + 0.7152 * linear(rgb.green) + 0.0722 * linear(rgb.blue);
+    }
+
+    private double linear(int channel) {
+        double value = channel / 255.0;
+
+        return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
     }
 
     @Test

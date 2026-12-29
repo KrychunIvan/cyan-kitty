@@ -12,7 +12,8 @@ import ua.wildwinner.cyankitty.theme.Styles;
  * A turning arc. It keeps its frames itself while it is on the screen and repaints nothing around it; show and hide it
  * with {@code setVisible}.
  * <p>
- * In CSS: "color" of the arc, "track-color" of the ring under it, "diameter".
+ * In CSS: "color" of the arc, "track-color" of the ring under it, "diameter". It has no background of its own, that of the
+ * parent goes on under it, a picture too.
  */
 public class BusySpinner extends Canvas {
 
@@ -31,6 +32,8 @@ public class BusySpinner extends Canvas {
     public BusySpinner(Composite parent) {
         super(parent, SWT.DOUBLE_BUFFERED);
         addListener(SWT.Paint, e -> {
+            Point place = getLocation();
+            parent.drawBackground(e.gc, 0, 0, getSize().x, getSize().y, place.x, place.y);
             drawFrame(e.gc, 0, 0);
             turn();
         });

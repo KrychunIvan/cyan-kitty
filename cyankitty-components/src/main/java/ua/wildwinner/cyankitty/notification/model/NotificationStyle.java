@@ -9,6 +9,7 @@ import ua.wildwinner.cyankitty.theme.Styles;
  */
 public final class NotificationStyle {
     private final RGB accentColor;
+    private final RGB iconColor;
     private final RGB titleColor;
     private final RGB bodyColor;
     private final RGB closeColor;
@@ -17,10 +18,11 @@ public final class NotificationStyle {
     private final FontSpec titleFont;
     private final FontSpec bodyFont;
 
-    NotificationStyle(RGB accentColor, RGB titleColor, RGB bodyColor,
+    NotificationStyle(RGB accentColor, RGB iconColor, RGB titleColor, RGB bodyColor,
                       RGB closeColor, RGB closeHoverColor, String svgIconPath,
                       FontSpec titleFont, FontSpec bodyFont) {
         this.accentColor = accentColor;
+        this.iconColor = iconColor;
         this.titleColor = titleColor;
         this.bodyColor = bodyColor;
         this.closeColor = closeColor;
@@ -32,6 +34,11 @@ public final class NotificationStyle {
 
     public RGB getAccentColor() {
         return accentColor;
+    }
+
+    /** Of the sign, on the accent. */
+    public RGB getIconColor() {
+        return iconColor;
     }
 
     public RGB getTitleColor() {
@@ -92,6 +99,7 @@ public final class NotificationStyle {
 
         return new Builder()
                 .accentColor(info.accentColor)
+                .iconColor(info.iconColor)
                 .titleColor(info.titleColor)
                 .bodyColor(info.bodyColor)
                 .closeColor(info.closeColor)
@@ -107,6 +115,7 @@ public final class NotificationStyle {
 
         return new Builder()
                 .accentColor(Styles.color("color.notification." + typeId).getRGB())
+                .iconColor(Styles.color("color.on-notification." + typeId).getRGB())
                 .titleColor(Styles.color("color.notification.title").getRGB())
                 .bodyColor(Styles.color("color.notification.text").getRGB())
                 .closeColor(Styles.color("color.notification.close").getRGB())
@@ -119,6 +128,7 @@ public final class NotificationStyle {
 
     public static final class Builder {
         private RGB accentColor;
+        private RGB iconColor;
         private RGB titleColor;
         private RGB bodyColor;
         private RGB closeColor;
@@ -129,6 +139,11 @@ public final class NotificationStyle {
 
         public Builder accentColor(RGB v) {
             accentColor = v;
+            return this;
+        }
+
+        public Builder iconColor(RGB v) {
+            iconColor = v;
             return this;
         }
 
@@ -168,7 +183,7 @@ public final class NotificationStyle {
         }
 
         public NotificationStyle build() {
-            return new NotificationStyle(accentColor, titleColor, bodyColor,
+            return new NotificationStyle(accentColor, iconColor, titleColor, bodyColor,
                     closeColor, closeHoverColor, svgIconPath, titleFont, bodyFont);
         }
     }

@@ -138,6 +138,7 @@ public class RelaxShell {
                 locked.add(other);
             }
         }
+        String outer = isVisible() ? getMessage() : null; // of a call in the middle of which this one was started
         show(text);
         try {
             CompletableFuture<Void> finished = new CompletableFuture<>();
@@ -161,7 +162,11 @@ public class RelaxShell {
         } finally {
             locked.stream().filter(other -> !other.isDisposed()).forEach(other -> other.setEnabled(true));
             if (!shell.isDisposed()) {
-                hide();
+                if (outer == null) {
+                    hide();
+                } else {
+                    show(outer);
+                }
             }
         }
     }

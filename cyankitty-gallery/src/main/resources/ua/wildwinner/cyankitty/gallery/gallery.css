@@ -10,10 +10,18 @@ ScrolledComposite, Composite {
     background-color: var(--color-card);
 }
 
-Label {
+/* only on the page itself: those of a Card stand on the card */
+Composite > Label {
     background-color: var(--color-background);
+}
+
+Label {
     color: var(--color-text);
     font-family: var(--font);
+}
+
+.tiles {
+    padding: 0;
 }
 
 .title {

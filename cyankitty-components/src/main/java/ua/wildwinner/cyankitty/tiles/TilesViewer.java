@@ -155,9 +155,11 @@ public class TilesViewer<C extends Control> extends Viewer {
     protected List<Composite> createTabs() {
         List<Composite> list = new ArrayList<>();
         int rowsCount = 0;
+        container.setBackground(parent.getBackground());
         List<List<Control>> tempRows = buildRows();
         while (!tempRows.isEmpty()) {
             Composite tab = new Composite(container, SWT.DOUBLE_BUFFERED);
+            tab.setBackground(parent.getBackground());
             FillLayout layout = new FillLayout();
             layout.type = SWT.VERTICAL;
             layout.marginHeight = 0;
@@ -184,6 +186,7 @@ public class TilesViewer<C extends Control> extends Viewer {
 
     private Composite layoutRow(List<Control> buttons) {
         Composite row = new Composite(container, SWT.DOUBLE_BUFFERED);
+        row.setBackground(parent.getBackground());
         FillLayout layout = new FillLayout();
         layout.spacing = padding;
         row.setLayout(layout);
@@ -235,7 +238,7 @@ public class TilesViewer<C extends Control> extends Viewer {
     }
 
     private int getWidth(Control control) {
-        return control instanceof SquareButton ? getTextWidth((SquareButton) control)
+        return control instanceof SquareButton ? Math.max(getTextWidth((SquareButton) control), ((SquareButton) control).getMinSize().x)
                 : control.computeSize(SWT.DEFAULT, SWT.DEFAULT).x;
     }
 

@@ -67,6 +67,8 @@ public class SquareButtonCSSHandler extends AbstractCSSPropertySWTHandler implem
             default:
                 if (pseudo == null) {
                     applyForAllStates(button, property.toLowerCase(), value);
+                } else if (state.equals(DISABLED) && property.equalsIgnoreCase("border-width")) {
+                    button.setDisabledBorderWidth(pixels(value));
                 }
         }
     }

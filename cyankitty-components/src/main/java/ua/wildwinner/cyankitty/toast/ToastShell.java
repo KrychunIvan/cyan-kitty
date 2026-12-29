@@ -2,6 +2,9 @@ package ua.wildwinner.cyankitty.toast;
 
 import ua.wildwinner.cyankitty.support.LayeredWindow;
 import ua.wildwinner.cyankitty.theme.Styles;
+import ua.wildwinner.cyankitty.svg.SvgDescription;
+import ua.wildwinner.cyankitty.svg.SvgImageDescriptor;
+import org.eclipse.nebula.cwt.svg.SvgDocument;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.*;
 import org.eclipse.swt.layout.GridData;
@@ -16,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -37,7 +41,7 @@ public class ToastShell {
     private final Runnable onClosedCallback;
     private final Shell shell;
     private final AtomicBoolean isDisposed = new AtomicBoolean(false);
-    private final Font font;
+    private final Label text;
     private final LayeredWindow window;
     private int alpha = 255;
 
@@ -46,7 +50,6 @@ public class ToastShell {
     public ToastShell(Toast toast, Runnable onClosedCallback, Font font) {
         this.toast = toast;
         this.onClosedCallback = onClosedCallback;
-        this.font = font;
 
         Display display = Display.getDefault();
         if (display == null) {
@@ -66,34 +69,25 @@ public class ToastShell {
         gl.horizontalSpacing = Styles.pixels("toast.icon.gap");
         shell.setLayout(gl);
 
-        Image icon = loadSystemIcon(toast.getType(), display);
-        if (icon != null) {
-            Label iconLabel = new Label(shell, SWT.NONE);
-            Image scaledIcon = scaleImage(icon, iconSize, iconSize, display);
-            iconLabel.setImage(scaledIcon);
-            iconLabel.addDisposeListener(e -> {
-                if (!scaledIcon.isDisposed()) scaledIcon.dispose();
-            });
+        Label sign = label();
+        Image image = toast.getIcon() == null ? sign(toast.getType()) : new Image(display, toast.getIcon().getImageData().scaledTo(iconSize, iconSize));
+        sign.setImage(image);
+        sign.addDisposeListener(e -> image.dispose());
+        sign.setLayoutData(new GridData(iconSize, iconSize));
 
-            GridData gd = new GridData(SWT.CENTER, SWT.CENTER, false, false);
-            gd.widthHint = iconSize;
-            gd.heightHint = iconSize;
-            iconLabel.setLayoutData(gd);
-            iconLabel.setBackground(Styles.color("color.card"));
-        }
+        text = label();
+        text.setText(toast.getMessage());
+        text.setFont(font != null ? font : Styles.font("font", "text.body"));
+        text.setForeground(Styles.color("color.text"));
+        int room = getMaxWidth() - 2 * Styles.pixels("toast.side") - iconSize - gl.horizontalSpacing;
 
-        Label textLabel = new Label(shell, SWT.WRAP);
-        textLabel.setText(toast.getMessage());
-        if (font != null) {
-            textLabel.setFont(font);
-        } else {
-            textLabel.setFont(Styles.font("font", "text.body"));
-        }
-
-        GridData gdText = new GridData(SWT.FILL, SWT.CENTER, true, true);
-        textLabel.setLayoutData(gdText);
-        textLabel.setBackground(Styles.color("color.card"));
-        textLabel.setForeground(Styles.color("color.text"));
+        TextLayout lines = lines(Math.max(1, room));
+        Rectangle size = lines.getBounds();
+        lines.dispose();
+        GridData place = new GridData(SWT.FILL, SWT.CENTER, true, true);
+        place.widthHint = size.width;
+        place.heightHint = size.height;
+        text.setLayoutData(place);
 
         shell.pack();
         shell.setSize(shell.getSize().x, Math.max(shell.getSize().y, Styles.pixels("toast.height") + 2 * edge));
@@ -101,9 +95,10 @@ public class ToastShell {
         shown.add(shell);
         shell.addDisposeListener(e -> shown.remove(shell));
 
-        shell.addListener(SWT.MouseDown, ev -> hideAndDispose());
+        // not when it is pressed: the finger would be lifted over what is under the toast, and press that
+        shell.addListener(SWT.MouseUp, ev -> hideAndDispose());
         for (Control child : shell.getChildren()) {
-            child.addListener(SWT.MouseDown, ev -> hideAndDispose());
+            child.addListener(SWT.MouseUp, ev -> hideAndDispose());
         }
 
         window = new LayeredWindow(shell, picture(), shell.getSize().x);
@@ -111,22 +106,61 @@ public class ToastShell {
         shell.setVisible(true);
     }
 
+    private Label label() {
+        Label label = new Label(shell, SWT.WRAP);
+        label.setBackground(Styles.color("color.card"));
+
+        return label;
+    }
+
+    /** Between the notifications in the corner and as much on the other side. */
+    private int getMaxWidth() {
+        int aside = 2 * (Styles.pixels("notification.width") + 2 * Styles.pixels("margin"));
+
+        return Math.min(Styles.pixels("toast.width"), shell.getDisplay().getPrimaryMonitor().getClientArea().width - aside);
+    }
+
+    /** The message, broken where it is too long for one line. */
+    private TextLayout lines(int width) {
+        TextLayout lines = new TextLayout(shell.getDisplay());
+        lines.setFont(text.getFont());
+        lines.setText(toast.getMessage());
+        if (lines.getBounds().width > width) {
+            lines.setWidth(width);
+        }
+
+        return lines;
+    }
+
+    /** That of a notification. */
+    private Image sign(ToastType type) {
+        String name = type.name().toLowerCase(Locale.ROOT);
+        ImageData data = new SvgImageDescriptor(SvgDescription.builder()
+                .svgDocument(SvgDocument.load(getClass().getResourceAsStream("/ua/wildwinner/cyankitty/notification/" + name + ".svg")))
+                .iconSize(new Point(iconSize, iconSize))
+                .build()).getImageData(Styles.color("color.toast." + name).getRGB());
+
+        return new Image(shell.getDisplay(), data);
+    }
+
     /** The box over its shadow. Nothing of the screen is in it: that shows through, as it is at the moment. */
     int[] picture() {
         Point size = shell.getSize();
         Image box = new Image(shell.getDisplay(), size.x, size.y);
         GC gc = new GC(box);
+        gc.setAntialias(SWT.ON);
         gc.setBackground(Styles.color("color.card"));
         gc.fillRectangle(0, 0, size.x, size.y);
         for (Control child : shell.getChildren()) {
             Label label = (Label) child;
-            Point at = label.getLocation();
+            Rectangle at = label.getBounds();
             if (label.getImage() != null) {
                 gc.drawImage(label.getImage(), at.x, at.y);
             } else {
-                gc.setFont(label.getFont());
+                TextLayout lines = lines(at.width);
                 gc.setForeground(label.getForeground());
-                gc.drawText(label.getText(), at.x, at.y, SWT.DRAW_TRANSPARENT | SWT.DRAW_DELIMITER);
+                lines.draw(gc, at.x, at.y);
+                lines.dispose();
             }
         }
         gc.dispose();
@@ -187,30 +221,6 @@ public class ToastShell {
             }
         }
         return new Point(place.x, place.y);
-    }
-
-    private Image loadSystemIcon(ToastType type, Display display) {
-        try {
-            switch (type) {
-                case INFO:
-                    return display.getSystemImage(SWT.ICON_INFORMATION);
-                case WARNING:
-                    return display.getSystemImage(SWT.ICON_WARNING);
-                case ERROR:
-                    return display.getSystemImage(SWT.ICON_ERROR);
-                default:
-                    return null;
-            }
-        } catch (Exception e) {
-            log.warn("Error loading system icon for toast type {}: {}", type, e.getMessage());
-            return null;
-        }
-    }
-
-    private Image scaleImage(Image source, int width, int height, Display display) {
-        ImageData data = source.getImageData();
-        ImageData scaled = data.scaledTo(width, height);
-        return new Image(display, scaled);
     }
 
     public synchronized void fadeOut() {

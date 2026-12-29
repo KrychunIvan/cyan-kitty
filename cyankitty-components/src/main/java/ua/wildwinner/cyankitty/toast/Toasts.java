@@ -10,7 +10,7 @@ import ua.wildwinner.cyankitty.support.SwtThreadHelper;
  * Toast facade (entry point).
  * <p>
  * Thread-safe API for displaying toast notifications.
- * Usage: Toasts.info(), warning(), error()
+ * Usage: Toasts.info(), success(), warning(), error()
  */
 public final class Toasts {
     private static final Logger log = LoggerFactory.getLogger(Toasts.class);
@@ -55,6 +55,10 @@ public final class Toasts {
 
     public static void info(String message) {
         show(of(message, ToastType.INFO, DURATION_INFO));
+    }
+
+    public static void success(String message) {
+        show(of(message, ToastType.SUCCESS, DURATION_INFO));
     }
 
     public static void warning(String message) {

@@ -36,7 +36,7 @@ class DialogGalleryTest {
             price.fill("130.00");
             error.waitForHidden(5_000);
             Locator list = app.page.locator("Table");
-            app.page.locator("DropDown").inShell(FORM).tap();
+            app.page.locator("DropDown").inShell(FORM).first().tap();
             list.first().waitFor(5_000);
             app.screenshot("dialog-list-" + parts[0]);
             list.first().openRow(0);
@@ -91,6 +91,25 @@ class DialogGalleryTest {
             app.screenshot("steps-" + parts[0]);
             answer(app, "Refusal", "Error", "OK");
         }
+    }
+
+    @Test
+    void aTextAndAWholeNumberAreTyped() throws Exception {
+        try (GalleryApp app = new GalleryApp("1920x1080", 67)) {
+            type(app, "Name", "Name of the bill", "Birthday", "Pressed: name Birthday");
+            type(app, "Guests", "How many guests?", "12", "Pressed: guests 12");
+        }
+    }
+
+    private void type(GalleryApp app, String button, String title, String value, String said) {
+        Locator dialog = open(app, button, title);
+        button(app, title, "OK").click();
+        assertThat(dialog).isVisible(); // nothing is typed yet
+        app.screenshot("dialog-" + button.toLowerCase());
+        app.page.locator("Text").inShell(title).fill(value);
+        button(app, title, "OK").click();
+        dialog.waitForHidden(5_000);
+        assertThat(app.page.getByText(said)).isVisible();
     }
 
     private void answer(GalleryApp app, String button, String title, String answer) {

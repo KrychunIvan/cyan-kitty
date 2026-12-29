@@ -3,6 +3,39 @@
 One version for all modules, X.Y.Z, in `gradle.properties`. Z - a fix or an addition; Y - something a program
 must change its code for; X - only by the owner's decision. While X is 0 nothing is promised yet.
 
+## 0.3.7
+
+- A dialog stands above the touch keyboard of Windows (TabTip) and comes back when it is closed; what does not fit is
+  scrolled to the input.
+- No button of a dialog has the focus until Tab: a frame is noise on a touch screen. Enter still presses the main button, but
+  not an irreversible one: a scanner sends Enter after a code.
+- The frame of the focus goes along the edge of a button, dark with a light line inside, as in WinUI: seen on any fill. It was a
+  dotted line inside. It comes only after a key, not after a tap.
+- Toasts: signs of our own, `Toasts.success`, a long text goes on below (`--toast-width`).
+- A tap on a toast could press the button under it: the toast was gone before the finger was lifted.
+- Notifications stand in the upper right corner, the lower one has the main button of a screen. Three at most, the others
+  wait and are counted. They have the soft shadow of Windows and leave no hidden window behind. The card is white, it was
+  grey; the sign on the yellow stripe is brown, it was white.
+- The last line of a notification was cut when the text was a little longer than a line. A long title goes on below.
+- A background picture of a button covered its round corners, and a tiled one failed to paint on a wide button.
+- `TilesViewer` squeezed a `PhotoButton` below its least width and showed the grey of the system between the tiles.
+- A toggle takes a quick second tap, too: it was lost, and the toggle stayed as it was.
+- A list of `DropDown` that fits neither below its field nor above was opened beyond the edge of the screen. It is lower now.
+- `TextInputDialog` tells what is wrong under the input, its button was dead without a word.
+- `CountdownDialog` swallowed what its action threw. Now it is shown and logged.
+- A disabled button has a thin border (`--color-disabled-border`), it melted into the background.
+- Inputs are 2.35 texts high (`--field`), as in WinUI. They were as high as a button, a whole finger.
+- `NumberSpinner`: the number is on the left, as in any input, both signs flat on the right, as in WinUI, in the very middle of their buttons. They were plates of
+  different colours at the two ends. An empty disabled `CheckBox`
+  has a frame that is seen.
+- `NumberSpinner` counts every quick tap, it dropped every one but the first (`SquareButton.setEveryTap`).
+- `RelaxShell.during` inside another one hid the window of the outer call, and the program stood locked without a word.
+- `BusySpinner` was a white square on anything but a white card. The background it stands on goes on under it.
+- The gallery drew the texts of a `Card` on patches of the colour of the page.
+- SWTBot bridge: a program with it stayed in the memory after its window was closed.
+- SWTBot bridge: `/screenshot?crop=N` captures the window that control is in, a notification too.
+- The gallery shows `SvgSquareButton`, `TilesViewer`, `TextInputDialog` and `IntegerInputDialog` as well.
+
 ## 0.3.6
 
 - Dialogs, lists of `DropDown` and other pickers and the calendar have the soft shadow of Windows (`WindowShadow.add` for

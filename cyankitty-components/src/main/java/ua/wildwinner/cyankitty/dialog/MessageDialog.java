@@ -71,7 +71,7 @@ public class MessageDialog extends FormDialog {
         return has(SWT.CANCEL) ? SWT.CANCEL : has(SWT.NO) || has(SWT.YES) ? SWT.NO : SWT.OK;
     }
 
-    /** The main button is red: what it does cannot be taken back. */
+    /** The main button is red: what it does cannot be taken back. Enter does not press it, a scanner sends one after a code. */
     public void setIrreversible(boolean irreversible) {
         this.irreversible = irreversible;
     }
@@ -172,15 +172,6 @@ public class MessageDialog extends FormDialog {
         return labels.getOrDefault(code, text(code == SWT.YES ? "yes" : code == SWT.NO ? "no" : code == SWT.OK ? "ok" : "cancel"));
     }
 
-    @Override
-    public void create() {
-        super.create();
-        SquareButton primary = buttons.get(primaryCode);
-        if (primary.isEnabled()) {
-            primary.setFocus();
-        }
-    }
-
     private void tick() {
         SquareButton primary = buttons.get(primaryCode);
         if (primary.isDisposed()) {
@@ -209,7 +200,7 @@ public class MessageDialog extends FormDialog {
 
     @Override
     protected void enterPressed() {
-        if (countdown == 0) {
+        if (countdown == 0 && !irreversible) {
             log.info("Enter = \"{}\" in \"{}\"", label(primaryCode), getAddingTitle());
             finish(primaryCode);
         }

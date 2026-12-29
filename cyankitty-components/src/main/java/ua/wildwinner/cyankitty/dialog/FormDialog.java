@@ -27,6 +27,7 @@ import ua.wildwinner.cyankitty.squarebutton.SquareButton;
 import ua.wildwinner.cyankitty.support.LabelProviderAdapter;
 import ua.wildwinner.cyankitty.support.ModelComparator;
 import ua.wildwinner.cyankitty.support.SelectionAdapterFactory;
+import ua.wildwinner.cyankitty.support.TouchKeyboardArea;
 import ua.wildwinner.cyankitty.theme.Styles;
 import ua.wildwinner.cyankitty.support.WindowShadow;
 import ua.wildwinner.cyankitty.toast.Toasts;
@@ -40,7 +41,7 @@ import java.util.ResourceBundle;
 
 /**
  * The frame of every dialog: a title, inputs one under another, a bar of buttons with the main one on the right.
- * What is behind is dimmed. Esc cancels, Enter presses the main button.
+ * What is behind is dimmed. Esc cancels, Enter presses the main button. It makes way for the touch keyboard of Windows.
  * <pre>
  * class DishDialog extends FormDialog {
  *     protected void createInputs(Composite area) {
@@ -64,6 +65,7 @@ public class FormDialog extends Dialog {
     protected static final String REJECTED = "";
 
     private static final int CHOICE_COLUMNS = 3;
+    private static final int KEYBOARD_CHECK_MS = 200;
 
     private final Map<Integer, SquareButton> barButtons = new HashMap<>();
     private final List<Runnable> afterStyles = new ArrayList<>();
@@ -76,6 +78,7 @@ public class FormDialog extends Dialog {
     protected Composite area;
     protected Label title;
     private ScrolledComposite scroll;
+    private Rectangle keyboard = new Rectangle(0, 0, 0, 0);
 
     public FormDialog(Shell parentShell) {
         super(parentShell);
@@ -466,6 +469,64 @@ public class FormDialog extends Dialog {
         return contents;
     }
 
+    /** On a touch screen a frame around a button is noise: none has the focus until Tab. An input keeps it. */
+    @Override
+    public void create() {
+        super.create();
+        if (!startsWithInput(area)) {
+            area.forceFocus();
+        }
+        followKeyboard();
+    }
+
+    /** Whether the first thing that takes the focus is not a button. */
+    private boolean startsWithInput(Composite parent) {
+        for (Control child : parent.getChildren()) {
+            if (child instanceof Composite && ((Composite) child).getChildren().length > 0) {
+                if (startsWithInput((Composite) child)) {
+                    return true;
+                }
+            } else if (child.isEnabled() && !(child instanceof Label)) {
+                return !(child instanceof SquareButton) || child instanceof CheckBox;
+            }
+        }
+
+        return false;
+    }
+
+    private void followKeyboard() {
+        TouchKeyboardArea pane = new TouchKeyboardArea();
+        Shell shell = getShell();
+        shell.addListener(SWT.Dispose, e -> pane.dispose());
+        if (pane.isKnown()) {
+            shell.getDisplay().timerExec(KEYBOARD_CHECK_MS, new Runnable() {
+                @Override
+                public void run() {
+                    if (!shell.isDisposed()) {
+                        makeWayFor(pane.get());
+                        shell.getDisplay().timerExec(KEYBOARD_CHECK_MS, this);
+                    }
+                }
+            });
+        }
+    }
+
+    /** Stands above the keyboard, and comes back when it is gone. */
+    void makeWayFor(Rectangle keyboard) {
+        if (keyboard.equals(this.keyboard)) {
+            return;
+        }
+        this.keyboard = keyboard;
+        Point size = getInitialSize();
+        Point location = getInitialLocation(size);
+        getShell().setBounds(location.x, location.y, size.x, size.y);
+        getShell().layout(true, true);
+        Field field = Field.of(getShell().getDisplay().getFocusControl());
+        if (field != null && field.getShell() == getShell()) {
+            scroll.showControl(field);
+        }
+    }
+
     @Override
     protected Point getInitialSize() {
         Rectangle screen = getScreen();
@@ -480,7 +541,13 @@ public class FormDialog extends Dialog {
     protected Point getInitialLocation(Point initialSize) {
         Rectangle behind = getParentShell() == null ? getScreen() : getParentShell().getBounds();
 
-        return new Point(behind.x + (behind.width - initialSize.x) / 2, behind.y + (behind.height - initialSize.y) / 2);
+        int y = behind.y + (behind.height - initialSize.y) / 2;
+        if (!keyboard.isEmpty()) {
+            Rectangle screen = getScreen();
+            y = Math.max(screen.y, Math.min(y, screen.y + screen.height - Styles.pixels("margin") - initialSize.y));
+        }
+
+        return new Point(behind.x + (behind.width - initialSize.x) / 2, y);
     }
 
     /** For content that has grown. */
@@ -494,8 +561,14 @@ public class FormDialog extends Dialog {
         scroll.setMinHeight(area.computeSize(scroll.getClientArea().width, SWT.DEFAULT).y);
     }
 
+    /** What is seen of it: a keyboard at the lower edge covers the rest. */
     private Rectangle getScreen() {
-        return (getParentShell() == null ? getShell() : getParentShell()).getMonitor().getClientArea();
+        Rectangle screen = (getParentShell() == null ? getShell() : getParentShell()).getMonitor().getClientArea();
+        if (screen.intersects(keyboard) && keyboard.y > screen.y && keyboard.y + keyboard.height >= screen.y + screen.height) {
+            screen.height = keyboard.y - screen.y;
+        }
+
+        return screen;
     }
 
     @Override

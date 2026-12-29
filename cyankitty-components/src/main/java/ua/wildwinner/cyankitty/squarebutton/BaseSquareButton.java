@@ -20,6 +20,7 @@ package ua.wildwinner.cyankitty.squarebutton;
 import org.eclipse.jface.resource.ColorRegistry;
 import org.eclipse.jface.resource.JFaceResources;
 import org.eclipse.swt.SWT;
+import ua.wildwinner.cyankitty.theme.Styles;
 import org.eclipse.swt.events.DisposeEvent;
 import org.eclipse.swt.events.PaintEvent;
 import org.eclipse.swt.events.SelectionListener;
@@ -89,6 +90,12 @@ public class BaseSquareButton extends Canvas {
     protected boolean enabled = true;
     protected boolean roundedCorners = true;
     protected boolean isFocused = false;
+    /** The focus came with a finger, not from the keyboard: there is no frame then. */
+    private boolean pointed;
+    private boolean pressed;
+    private boolean everyTap;
+    /** Less than zero when it is the same as that of an enabled one. */
+    private int disabledBorderWidth = -1;
     protected boolean selectionBorder = true;
     protected int backgroundImageStyle = 0;
     protected int imageStyle = 0;
@@ -106,8 +113,14 @@ public class BaseSquareButton extends Canvas {
         super(parent, checkStyle(style));
         this.setBackgroundMode(SWT.INHERIT_DEFAULT);
 
+        everyTap = (style & SWT.TOGGLE) != 0; // a toggle is switched back by a quick second tap
         setDefaultColors();
         addListeners();
+    }
+
+    /** Quick taps in a row count one by one, as in a stepper. Otherwise the second of a double tap is dropped. */
+    public void setEveryTap(boolean everyTap) {
+        this.everyTap = everyTap;
     }
 
     private static int checkStyle(int style) {
@@ -142,15 +155,18 @@ public class BaseSquareButton extends Canvas {
             }
         });
         this.addListener(SWT.MouseUp, e -> {
+            pressed = false;
             if (e.button == 1) {
                 BaseSquareButton.this.setHoverColor(e);
-                if ((e.count == 1) && enabled && (getClientArea().contains(e.x, e.y))) {
+                if ((everyTap || e.count <= 1) && enabled && (getClientArea().contains(e.x, e.y))) {
                     doButtonClicked();
                 }
             }
         });
         this.addListener(SWT.MouseHover, BaseSquareButton.this::setHoverColor);
         this.addListener(SWT.MouseDown, e -> {
+            pressed = true;
+            pointed = isFocused;
             if (e.button == 1) {
                 BaseSquareButton.this.setClickedColor(e);
             }
@@ -171,6 +187,7 @@ public class BaseSquareButton extends Canvas {
         });
         this.addListener(SWT.FocusIn, e -> {
             isFocused = true;
+            pointed = pressed;
             BaseSquareButton.this.setSelectedColor(e);
             redraw();
         });
@@ -182,6 +199,7 @@ public class BaseSquareButton extends Canvas {
 
         this.addListener(SWT.KeyUp, e -> {
             isFocused = true;
+            pointed = false;
             BaseSquareButton.this.setSelectedColor(e);
             redraw();
         });
@@ -329,8 +347,11 @@ public class BaseSquareButton extends Canvas {
         }
 
         drawBackgroundImage(gc, r);
+        if (backgroundImage != null && roundedCorners) {
+            cutCorners(gc, r, arc);
+        }
 
-        if (isFocused && selectionBorder && outlineWidth > 0) {
+        if (isFocused && !pointed && selectionBorder && outlineWidth > 0) {
             drawFocus(gc, r, arc);
         }
 
@@ -346,7 +367,7 @@ public class BaseSquareButton extends Canvas {
     /** Smoothing is the most expensive part of painting, and a page of buttons needs one or two shapes. */
     private void drawRoundedButton(GC gc, Rectangle r, int arc, int S) {
         Color outside = getParent().getBackground();
-        String key = r.width + "x" + r.height + " " + arc + " " + borderWidth + currentColor.getRGB()
+        String key = r.width + "x" + r.height + " " + arc + " " + shownBorderWidth() + currentColor.getRGB()
                 + currentColor2.getRGB() + currentBorderColor.getRGB() + outside.getRGB();
         Image shape = ShapeCache.of(getDisplay()).get(key, () -> createRoundedShape(r, arc, S, outside));
         gc.setAdvanced(false); // a plain copy, much faster
@@ -398,10 +419,10 @@ public class BaseSquareButton extends Canvas {
                 pFill.dispose();
             }
 
-            if (borderWidth == 0) {
+            if (shownBorderWidth() == 0) {
                 return ssBuf;
             }
-            float lw = Math.max(1f, borderWidth * (float) S);
+            float lw = Math.max(1f, shownBorderWidth() * (float) S);
             float inset = lw / 2f;
             float arcStroke = Math.max(1f, arcS - lw);
 
@@ -417,6 +438,15 @@ public class BaseSquareButton extends Canvas {
         } finally {
             g.dispose();
         }
+    }
+
+    private int shownBorderWidth() {
+        return enabled || disabledBorderWidth < 0 ? borderWidth : disabledBorderWidth;
+    }
+
+    public void setDisabledBorderWidth(int width) {
+        disabledBorderWidth = width;
+        redraw();
     }
 
     private Path roundedRectangle(GC gc, float x, float y, float w, float h, float dW, float dH) {
@@ -458,39 +488,24 @@ public class BaseSquareButton extends Canvas {
 //        drawBackgroundImage(gc, r); ?
     }
 
+    /** Dark along the edge and light inside of it, as in WinUI: one of them is seen on any fill. */
     private void drawFocus(GC gc, Rectangle r, int arc) {
-        gc.setLineWidth(outlineWidth);
-        gc.setLineStyle(SWT.LINE_DOT);
-        gc.setLineCap(SWT.CAP_ROUND);
+        gc.setLineStyle(SWT.LINE_SOLID);
         gc.setLineJoin(SWT.JOIN_ROUND);
-        gc.setForeground(clickedBorderColor);
-
-        if (roundedCorners) {
-            Path focus = roundedRectangle(gc,
-                    r.x + outlineOffset, r.y + outlineOffset,
-                    r.width - 2 * outlineOffset - 1, r.height - 2 * outlineOffset - 1,
-                    Math.max(1, arc - 2 * outlineOffset),
-                    Math.max(1, arc - 2 * outlineOffset));
-            gc.drawPath(focus);
-            focus.dispose();
-        } else {
-            gc.drawRectangle(r.x + outlineOffset, r.y + outlineOffset,
-                    r.width - 2 * outlineOffset, r.height - 2 * outlineOffset);
-        }
-        gc.setLineDash(null);
+        drawRing(gc, r, arc, outlineOffset, outlineWidth, Styles.color("color.text"));
+        drawRing(gc, r, arc, outlineOffset + outlineWidth, 1, Styles.color("color.card"));
     }
 
-    private Path roundedRectangle(GC gc, int x, int y, int w, int h, int rW, int rH) {
-        Path p = new Path(gc.getDevice());
-
-        p.moveTo(x + rW, y);
-        p.addArc(x + w - rW, y, rW, rH, 90, -90);
-        p.addArc(x + w - rW, y + h - rH, rW, rH, 0, -90);
-        p.addArc(x, y + h - rH, rW, rH, 270, -90);
-        p.addArc(x, y, rW, rH, 180, -90);
-        p.close();
-
-        return p;
+    /** @param depth from the edge of the button to the line */
+    private void drawRing(GC gc, Rectangle r, int arc, int depth, int width, Color color) {
+        gc.setLineWidth(width);
+        gc.setForeground(color);
+        float inset = depth + width / 2f;
+        float shift = width % 2 / 2f; // SWT moves a line of an odd width by half a pixel
+        float round = roundedCorners ? Math.max(1, arc - 2 * inset) : 0;
+        Path ring = roundedRectangle(gc, r.x + inset - shift, r.y + inset - shift, r.width - 2 * inset, r.height - 2 * inset, round, round);
+        gc.drawPath(ring);
+        ring.dispose();
     }
 
     private Point calculateContentSize(Point textSize, Point imageSize) {
@@ -642,6 +657,16 @@ public class BaseSquareButton extends Canvas {
         }
     }
 
+    /** Paints over what a picture left outside the round corners; clipping would leave steps. */
+    private void cutCorners(GC gc, Rectangle r, int arc) {
+        Path outside = roundedRectangle(gc, (float) r.x, r.y, r.width, r.height, arc, arc);
+        outside.addRectangle(r.x - 1, r.y - 1, r.width + 2, r.height + 2);
+        gc.setFillRule(SWT.FILL_EVEN_ODD);
+        gc.setBackground(getParent().getBackground());
+        gc.fillPath(outside);
+        outside.dispose();
+    }
+
     private void drawBackgroundImage(GC gc, Rectangle rect) {
         if (backgroundImage == null) {
             return;
@@ -667,11 +692,8 @@ public class BaseSquareButton extends Canvas {
 
         } else if (backgroundImageStyle == BG_IMAGE_TILE) {
             for (int y = 0; y < rect.height; y += imgBounds.height) {
-                Rectangle tileRect = new Rectangle(rect.x, y + rect.y, rect.width, rect.height - y);
-
                 for (int x = 0; x < rect.width; x += imgBounds.width) {
-                    tileRect.x += drawClippedImage(gc, backgroundImage, 0, 0, tileRect);
-                    tileRect.width -= x;
+                    drawClippedImage(gc, backgroundImage, 0, 0, new Rectangle(rect.x + x, rect.y + y, rect.width - x, rect.height - y));
                 }
             }
 
@@ -763,7 +785,7 @@ public class BaseSquareButton extends Canvas {
         redraw();
     }
 
-    /** The dotted line of the keyboard focus. */
+    /** The line of the keyboard focus. */
     public void setOutline(int width, int offset) {
         outlineWidth = width;
         outlineOffset = offset;

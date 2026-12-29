@@ -117,7 +117,8 @@ public class CountdownDialog extends FormDialog {
     private void safeRun(Runnable r) {
         try {
             r.run();
-        } catch (Throwable ignore) {
+        } catch (Throwable e) {
+            Messages.handleException(messageText, e);
         }
     }
 

@@ -57,6 +57,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -107,7 +108,7 @@ import java.util.concurrent.atomic.AtomicReference;
  *   <li>{@code POST /scroll?index=...} - scroll control N into view (nearest ScrolledComposite);
  *       on a ScrolledComposite itself pass {@code &y=} (and {@code &x=}) to set the origin.</li>
  *   <li>{@code GET  /screenshot?path=...} - capture the active (or topmost visible) shell to a PNG, also when covered.
- *       {@code &mark=N[,N]} outlines those controls in red, {@code &crop=N} keeps only that control.
+ *       {@code &mark=N[,N]} outlines those controls in red, {@code &crop=N} keeps only that control, in whatever shell it is.
  *       {@code &copyArea=true} copies the screen instead: every visible shell of the app with a margin,
  *       popups and webviews as they are on screen (where they sit, what covers them).</li>
  *   <li>{@code GET  /message-box[?button=Да&timeout=MS]} - a native {@code MessageBox}: its title, text and
@@ -152,6 +153,7 @@ public class SwtBotControlServer {
     private final Display display;
     private final UiThreadWatchdog watchdog;
     private HttpServer server;
+    private ExecutorService requests;
     private int port;
     /** Above this a request is slow and a UI-thread pause is a stall; re-tuned by {@code /lag?threshold=N}. */
     private volatile long lagThresholdMs = 200;
@@ -242,7 +244,8 @@ public class SwtBotControlServer {
             // Small pool (not single-thread): a slow/blocked request must not head-of-line-block
             // diagnostics like /shells and /widgets. UI access is still serialized on the UI thread.
             // A /run holds one thread while its steps call back into the others.
-            server.setExecutor(Executors.newFixedThreadPool(4));
+            requests = Executors.newFixedThreadPool(4);
+            server.setExecutor(requests);
             server.start();
             watchdog.start();
             // not runUi: start() may run before the event loop does, and the filters can wait for it
@@ -264,6 +267,7 @@ public class SwtBotControlServer {
         }
         if (server != null) {
             server.stop(0);
+            requests.shutdownNow(); // its threads would keep the closed program alive
         }
     }
 
@@ -804,6 +808,9 @@ public class SwtBotControlServer {
                     }
                 }
             }
+            if (q.containsKey("crop")) {
+                shell = byTreeIndex(Integer.parseInt(q.get("crop")), null).getShell(); // a popup is never the active one
+            }
             if (shell == null) {
                 throw new IllegalStateException("no visible shell to capture");
             }
@@ -1162,7 +1169,7 @@ public class SwtBotControlServer {
         if (control.getShell() != shell) {
             throw new IllegalArgumentException(describe(control) + " is not in the captured shell \"" + shell.getText() + "\"");
         }
-        return display.map(control.getParent(), shell, control.getBounds());
+        return control == shell ? shell.getClientArea() : display.map(control.getParent(), shell, control.getBounds());
     }
 
     /** Class simple names up to {@code Control}, most specific first; anonymous classes (no name) skipped. */

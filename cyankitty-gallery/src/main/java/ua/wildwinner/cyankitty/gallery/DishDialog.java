@@ -56,8 +56,9 @@ class DishDialog extends FormDialog {
         Composite right = createColumn(columns);
         createHeading(right, "Register and taxes");
         Composite taxes = createRow(right);
-        createSpinnerInput(taxes, "Tax group", 0, 9);
+        createComboViewer(taxes, "Tax group", new String[]{"None", "A", "B", "C", "D"}, new LabelProviderAdapter<>(), null).setValue("A");
         createDateInput(taxes, "On sale from");
+        createSpinnerInput(right, "Portions left", 0, 99);
         register = createCheckButtonInput(right, "Through the register");
         createCheckButtonInput(right, "Excise stamp").setEnabled(false);
         createRadioButtons(right, "Sold", Arrays.asList("By piece", "By weight", "By glass"), new LabelProviderAdapter<>())

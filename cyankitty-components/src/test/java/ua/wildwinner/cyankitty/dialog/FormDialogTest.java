@@ -14,6 +14,7 @@ import org.junit.jupiter.api.*;
 import ua.wildwinner.cyankitty.input.*;
 import ua.wildwinner.cyankitty.squarebutton.SquareButton;
 import ua.wildwinner.cyankitty.support.LabelProviderAdapter;
+import ua.wildwinner.cyankitty.support.TouchKeyboardArea;
 import ua.wildwinner.cyankitty.theme.Styles;
 import ua.wildwinner.cyankitty.theme.Theme;
 
@@ -280,6 +281,43 @@ class FormDialogTest {
     }
 
     @Test
+    void itMakesWayForTheTouchKeyboard() {
+        DishDialog dialog = show(new DishDialog(shell));
+        Rectangle screen = display.getPrimaryMonitor().getClientArea();
+        shell.setBounds(screen);
+        Rectangle before = place(dialog);
+        for (int part = 7; part >= 3; part--) {
+            int top = screen.y + screen.height * part / 10;
+            dialog.makeWayFor(new Rectangle(screen.x, top, screen.width, screen.y + screen.height - top));
+            Rectangle now = dialog.getShell().getBounds();
+            assertTrue(now.y >= screen.y && now.y + now.height <= top, now + " under a keyboard at " + top);
+            assertTrue(inShell(dialog.getFooterButton(IDialogConstants.OK_ID)).y < now.height, "the buttons stay");
+        }
+        dialog.makeWayFor(new Rectangle(screen.x + 50, screen.y + 100, 300, 200));
+        assertEquals(before, dialog.getShell().getBounds(), "one that floats covers no edge");
+        dialog.makeWayFor(new Rectangle(0, 0, 0, 0));
+        assertEquals(before, dialog.getShell().getBounds(), "and it comes back");
+        dialog.close();
+    }
+
+    private Rectangle place(FormDialog dialog) {
+        Point size = dialog.getInitialSize();
+        Point location = dialog.getInitialLocation(size);
+
+        return new Rectangle(location.x, location.y, size.x, size.y);
+    }
+
+    /** Asks the system itself; nothing is opened. */
+    @Test
+    void windowsTellsWhereItsKeyboardIs() {
+        TouchKeyboardArea area = new TouchKeyboardArea();
+        assertTrue(area.isKnown());
+        assertNotNull(area.get());
+        area.dispose();
+        assertTrue(area.get().isEmpty());
+    }
+
+    @Test
     void aFormTallerThanTheScreenIsScrolled() {
         FormDialog dialog = show(new FormDialog(shell) {
             @Override
@@ -351,6 +389,37 @@ class FormDialogTest {
         assertEquals(SWT.YES, dialog.getResultCode());
     }
 
+    /** A finger needs no focus, and a scanner ends its code with Enter. */
+    @Test
+    void enterDoesNotAgreeToWhatCannotBeUndone() {
+        MessageDialog dialog = new MessageDialog(shell, SWT.YES | SWT.CANCEL, "Delete?");
+        dialog.setIrreversible(true);
+        show(dialog);
+        traverse(dialog.getShell(), SWT.TRAVERSE_RETURN);
+        assertNotNull(dialog.getShell(), "deleted by Enter");
+        dialog.close();
+    }
+
+    @Test
+    void noButtonHasTheFocusUntilTab() {
+        for (FormDialog dialog : Arrays.asList(new MessageDialog(shell, SWT.YES | SWT.NO, "Print?"),
+                new CountdownDialog(shell, 60, null), new DishDialog(shell))) {
+            dialog.setBlockOnOpen(false);
+            dialog.open();
+            settle();
+            Control focus = display.getFocusControl();
+            assertNotNull(focus, dialog.getClass().getName());
+            assertSame(dialog.getShell(), focus.getShell());
+            assertFalse(focus instanceof SquareButton, dialog.getClass().getName());
+            assertEquals(dialog instanceof DishDialog, focus instanceof Text, "a form starts from its first input");
+            if (!(dialog instanceof DishDialog)) {
+                focus.traverse(SWT.TRAVERSE_TAB_NEXT);
+                assertTrue(display.getFocusControl() instanceof SquareButton, "Tab goes to the buttons");
+            }
+            dialog.close();
+        }
+    }
+
     @Test
     void aLongMessageIsWrappedNotCut() {
         MessageDialog dialog = message(SWT.OK);
@@ -400,9 +469,10 @@ class FormDialogTest {
         dialog.setValue("12");
         show(dialog);
         SquareButton ok = dialog.getFooterButton(IDialogConstants.OK_ID);
-        assertFalse(ok.isEnabled());
+        assertTrue(ok.isEnabled(), "a dead button does not say what is wrong");
+        dialog.okPressed();
+        assertNotNull(Field.of(focusable(dialog.area)).getError());
         ((Text) Field.of(focusable(dialog.area)).getInput()).setText(" 123 ");
-        assertTrue(ok.isEnabled());
         dialog.okPressed();
         assertEquals("123", dialog.getValue());
     }

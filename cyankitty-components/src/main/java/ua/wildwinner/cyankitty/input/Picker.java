@@ -42,6 +42,10 @@ abstract class Picker extends Canvas {
     /** Fills the window and gives it a size. */
     abstract void fill(Shell popup);
 
+    /** When there is less room than that. What cannot be scrolled stays as it is and covers the field. */
+    void shrink(Shell popup, int height) {
+    }
+
     protected void toggle() {
         if (popup != null && !popup.isDisposed() && popup.isVisible()) {
             close();
@@ -55,11 +59,17 @@ abstract class Picker extends Canvas {
             popup = newPopup();
         }
         fill(popup);
-        Point size = popup.getSize();
         Rectangle screen = getMonitor().getClientArea();
         Rectangle field = getDisplay().map(getParent(), null, getParent() instanceof Field ? ((Field) getParent()).getFrame() : getBounds());
-        boolean fits = field.y + field.height + size.y <= screen.y + screen.height;
-        popup.setLocation(field.x, fits ? field.y + field.height : field.y - size.y);
+        int below = screen.y + screen.height - field.y - field.height;
+        int above = field.y - screen.y;
+        boolean down = popup.getSize().y <= below || below >= above;
+        if (popup.getSize().y > Math.max(below, above)) {
+            shrink(popup, Math.max(below, above));
+        }
+        Point size = popup.getSize();
+        int lowest = screen.y + screen.height - size.y;
+        popup.setLocation(field.x, Math.max(screen.y, Math.min(lowest, down ? field.y + field.height : field.y - size.y)));
         popup.open();
     }
 

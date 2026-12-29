@@ -1,22 +1,31 @@
 package ua.wildwinner.cyankitty.notification.internal;
 
 import ua.wildwinner.cyankitty.theme.Styles;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.graphics.Rectangle;
+import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Shell;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.wildwinner.cyankitty.support.SwtThreadHelper;
+import ua.wildwinner.cyankitty.support.WindowShadow;
 import ua.wildwinner.cyankitty.notification.model.MergeStrategy;
 import ua.wildwinner.cyankitty.notification.model.Notification;
 import ua.wildwinner.cyankitty.notification.model.NotificationGroup;
 import ua.wildwinner.cyankitty.notification.model.NotificationType;
 
+import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ResourceBundle;
 
 /**
- * Singleton managing notification popup lifecycle. Internal use via {@link ua.wildwinner.cyankitty.notification.Notifications} facade.
+ * Singleton managing notification popup lifecycle: three stand one under another, the others wait and are counted below.
+ * Internal use via {@link ua.wildwinner.cyankitty.notification.Notifications} facade.
  * All state mutations run on SWT UI thread via {@code SwtThreadHelper.asyncCall} with error handling.
  */
 public class NotificationManager {
@@ -28,6 +37,10 @@ public class NotificationManager {
     private final Map<String, NotificationGroup> groups = new HashMap<>();
     private final Map<String, NotificationPopup> activeGrouped = new HashMap<>();
     private final List<NotificationPopup> allActive = new ArrayList<>();
+
+    private static final int MAX_SHOWN = 3;
+
+    private Shell more;
 
     private NotificationManager() { }
 
@@ -160,27 +173,52 @@ public class NotificationManager {
 
     private void showPopup(NotificationPopup popup) {
         allActive.add(popup);
-        popup.setStackOffset(calculateStackOffset(popup));
-        popup.open();
-    }
-
-    private int calculateStackOffset(NotificationPopup forPopup) {
-        int offset = 0;
-        for (NotificationPopup p : allActive) {
-            if (p != forPopup && !p.isExpired()) {
-                offset += p.getShellHeight() + Styles.pixels("gap");
-            }
-        }
-        return offset;
+        repositionAll();
     }
 
     private void repositionAll() {
         int offset = 0;
+        int count = 0;
         for (NotificationPopup p : new ArrayList<>(allActive)) {
-            if (!p.isExpired()) {
-                p.repositionAt(offset);
-                offset += p.getShellHeight() + Styles.pixels("gap");
+            if (p.isExpired() || ++count > MAX_SHOWN) {
+                continue;
             }
+            p.setStackOffset(offset);
+            if (p.getShell() == null) {
+                p.open();
+            } else {
+                p.repositionAt(offset);
+            }
+            offset += p.getShellHeight() + Styles.pixels("gap");
         }
+        showMore(count - MAX_SHOWN, offset);
+    }
+
+    /** How many wait. */
+    private void showMore(int count, int offset) {
+        if (more != null) {
+            more.dispose();
+            more = null;
+        }
+        if (count <= 0) {
+            return;
+        }
+        Display display = Display.getDefault();
+        more = new Shell(display, SWT.NO_TRIM | SWT.ON_TOP | SWT.NO_FOCUS);
+        WindowShadow.add(more);
+        more.setBackground(Styles.color("color.card"));
+        FillLayout layout = new FillLayout();
+        layout.marginWidth = Styles.pixels("gap");
+        layout.marginHeight = Styles.pixels("gap") / 2;
+        more.setLayout(layout);
+        Label label = new Label(more, SWT.CENTER);
+        label.setText(MessageFormat.format(ResourceBundle.getBundle("ua.wildwinner.cyankitty.notification.messages").getString("more"), count));
+        label.setFont(Styles.font("notification.font", "text.body"));
+        label.setBackground(more.getBackground());
+        label.setForeground(Styles.color("color.notification.text"));
+        more.pack();
+        Rectangle area = display.getPrimaryMonitor().getClientArea();
+        more.setLocation(area.x + area.width - more.getSize().x - Styles.pixels("margin"), area.y + Styles.pixels("notification.top") + offset);
+        more.setVisible(true);
     }
 }

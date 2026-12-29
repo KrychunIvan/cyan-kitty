@@ -229,6 +229,32 @@ class SquareButtonTest {
         assertEquals(0x111111, fillOf(button), "in whatever order the sheet has them");
     }
 
+    /** For who works with keys; a frame after every tap would be noise. */
+    @ParameterizedTest
+    @ValueSource(strings = {"", "on-card", "primary", "irreversible", "chosen"})
+    void theFocusIsSeenOnlyAfterAKey(String cssClass) {
+        SquareButton button = button(cssClass, "Pay");
+        int rest = fillOf(button);
+        int y = button.getSize().y / 2;
+        fire(button, SWT.MouseDown, 5, 5, '\0');
+        fire(button, SWT.FocusIn, 0, 0, '\0');
+        fire(button, SWT.MouseUp, 5, -5, '\0');
+        assertEquals(rest, pixel(button, 1, y), "tapped");
+        fire(button, SWT.FocusOut, 0, 0, '\0');
+        fire(button, SWT.FocusIn, 0, 0, '\0');
+        int right = button.getSize().x - 1;
+        int bottom = button.getSize().y - 1;
+        int x = right / 2;
+        for (int depth = 0; depth < 3; depth++) {
+            int left = pixel(button, depth, y);
+            assertEquals(color(depth < 2 ? "text" : "card"), left, "the frame goes along the edge, " + depth);
+            assertEquals(left, pixel(button, right - depth, y), "shifted aside, " + depth);
+            assertEquals(left, pixel(button, x, depth), "above, " + depth);
+            assertEquals(left, pixel(button, x, bottom - depth), "shifted down, " + depth);
+        }
+        assertEquals(rest, pixel(button, 4, y), "the rest of the button");
+    }
+
     @Test
     void theFillMayBeAGradient() {
         SquareButton button = button("gradient", "");
@@ -315,6 +341,37 @@ class SquareButtonTest {
         assertTrue(button.computeSize(SWT.DEFAULT, SWT.DEFAULT, false).x > longer);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"crop", "stretch", "tile"})
+    void thePictureKeepsTheRoundCorners(String fit) {
+        int style = fit.equals("crop") ? BaseSquareButton.BG_IMAGE_CROP
+                : fit.equals("tile") ? BaseSquareButton.BG_IMAGE_TILE : BaseSquareButton.BG_IMAGE_STRETCH;
+        shell.setBackground(Styles.color("color.background"));
+        for (String cssClass : new String[]{"", "square"}) {
+            SquareButton button = button(cssClass, "Pay");
+            button.setSize(200, 80);
+            button.setBackgroundImage(twoColours(style == BaseSquareButton.BG_IMAGE_CROP ? 200 : 30, 80));
+            button.setBackgroundImageStyle(style);
+            assertEquals(cssClass.isEmpty() ? color("background") : 0xFF0000, pixel(button, 0, 0));
+            assertEquals(0xFF0000, pixel(button, 0, 40), "up to the edge");
+            int corner = pixel(button, 199, 79);
+            assertEquals(cssClass.isEmpty(), corner == color("background"), Integer.toHexString(corner));
+            assertNotEquals(color("background"), pixel(button, 100, 0));
+        }
+    }
+
+    @Test
+    void aWideButtonIsTiledToTheEnd() {
+        SquareButton button = button("square", "");
+        button.setSize(400, 60);
+        button.setBackgroundImage(twoColours(40, 40));
+        button.setBackgroundImageStyle(BaseSquareButton.BG_IMAGE_TILE);
+        for (int x = 0; x < 400; x += 40) {
+            assertEquals(0xFF0000, pixel(button, x + 5, 50), "red at " + x);
+            assertEquals(0x0000FF, pixel(button, x + 35, 50), "blue at " + x);
+        }
+    }
+
     @Test
     void theBorderIsDrawnInsideTheButton() {
         SquareButton button = button("thick square", "Pay");
@@ -340,6 +397,24 @@ class SquareButtonTest {
         assertEquals(color("header"), fillOf(button));
         fire(button, SWT.KeyDown, 0, 0, ' ');
         assertFalse(button.getSelection());
+    }
+
+    /** A quick second tap on a button is the same tap, on a toggle it is a change of mind. */
+    @ParameterizedTest
+    @CsvSource({"0, 1", "2, 2"})
+    void onlyAToggleTakesAQuickSecondTap(int style, int expected) {
+        SquareButton button = button(style, "", "Pay");
+        int[] taps = {0};
+        button.addListener(SWT.Selection, e -> taps[0]++);
+        for (int count = 1; count <= 2; count++) {
+            Event event = new Event();
+            event.button = 1;
+            event.count = count;
+            event.x = event.y = 5;
+            button.notifyListeners(SWT.MouseDown, event);
+            button.notifyListeners(SWT.MouseUp, event);
+        }
+        assertEquals(expected, taps[0]);
     }
 
     @Test
