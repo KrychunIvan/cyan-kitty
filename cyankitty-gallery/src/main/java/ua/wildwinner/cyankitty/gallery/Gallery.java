@@ -207,6 +207,7 @@ public final class Gallery {
         SquareButton date = button(row, SWT.NONE, "", "Date");
         date.addListener(SWT.Selection, e -> WebViewPopup.openDatePicker(shell, date, null, this::say));
         dialog(row, "Table", () -> new MenuShell(shell, this::say).open());
+        dialog(row, "Viewer", () -> new BillShell(shell, this::say).open());
     }
 
     private void dialogs() {

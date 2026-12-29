@@ -43,6 +43,7 @@
     --color-super-group: #D5DEE3;
     --color-on-super-group: #22313A;
     --color-group: #D6E8D8;
+    --color-row-odd: var(--color-card);
     --color-on-group: #1C3A22;
 
     --color-wall: #C3CED4;       /* on the floor plan */

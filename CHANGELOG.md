@@ -3,6 +3,17 @@
 One version for all modules, X.Y.Z, in `gradle.properties`. Z - a fix or an addition; Y - something a program
 must change its code for; X - only by the owner's decision. While X is 0 nothing is promised yet.
 
+## 0.3.4
+
+- `WebTableViewer`, a `WebTable` in place of the `TableViewer` and the `TreeViewer` of JFace: the same content and label
+  providers, filters, comparators, listeners. Colours, fonts, images and marked parts of a text come from the label
+  provider. A row inside a closed one is opened up to when it is chosen, as in JFace.
+- `WebTable`: rows as high as their texts (`setWrap`), several chosen rows, every tap with its row and column, a finger
+  drawn along a row, a context menu, a font of the person, the header and single columns taken away, siblings of a row,
+  scrolling by rows, passwords typed unseen, `edit` from the program.
+- After a tap in a `WebTable` the keys go to the program again, not to the page: shortcuts and scanners are heard.
+- New variable `--color-row-odd`, the same as a card until a program sets it.
+
 ## 0.3.3
 
 - `WebTable`, a table or a tree in columns, drawn by a page: sorting, ticks, a value edited in its place, pages, columns that

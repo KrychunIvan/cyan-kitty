@@ -112,6 +112,26 @@ table.setChildren(Dish::getDishes);
 table.setInput(dishes);                          // again with fresh objects: the same rows stay open and chosen
 ```
 
+Code written for JFace keeps its providers; it is a tree when the content provider is one:
+
+```java
+WebTableViewer viewer = new WebTableViewer(parent);   // instead of TableViewer and TreeViewer
+viewer.setContentProvider(contentProvider);
+viewer.setLabelProvider(labelProvider);               // ITableLabelProvider, colours, fonts, images
+viewer.addColumn("Dish");
+viewer.addColumn("Sum").width(6).right();             // in heights of the text, not in pixels
+viewer.setAutoExpandLevel(2);
+viewer.getTable().setWrap(true);                      // rows of several lines, for hundreds of rows at most
+viewer.setInput(lines);
+```
+
+What is not there: items (`TableItem`, `TreeItem`), `add` and `remove` (change the input and `refresh`),
+`EditingSupport` (`column.onEdit`), `addTreeListener` (`getTable().addExpandListener`).
+
+The mouse and the finger belong to the page, SWT does not hear of them. Mouse listeners on the table are silent: use
+`addTapListener`, `addSwipeListener`, `addSelectionListener`, and `SWT.MenuDetect` for the right button. `DragSource`,
+`DropTarget` and `SWT.DragDetect` do not work either; `addDragSupport` and `addDropSupport` of the viewer throw.
+
 Make a new one for every window: a disposed table gives its page, and the running engine, to the next.
 An engine with one table takes about 65 MB of RAM in processes of its own (160 MB committed).
 

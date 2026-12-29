@@ -16,17 +16,26 @@ import java.util.function.Function;
 public class WebTableColumn<T> {
 
     final WebTable<T> table;
-    final String title;
     final Function<? super T, ?> value;
     /** Of a column of ticks. */
     final BiConsumer<? super T, Boolean> ticked;
 
+    String title;
     double width;
     boolean right;
+    boolean center;
+    boolean secret;
+    boolean visible = true;
     boolean optional;
     Comparator<? super T> order;
     Function<? super T, String> style;
     BiFunction<? super T, String, String> editor;
+    Runnable titleListener;
+
+    public WebTableColumn<T> title(String title) {
+        this.title = title;
+        return changed();
+    }
 
     /** In heights of the body text; 0, as it is at first, shares what the others leave. */
     public WebTableColumn<T> width(double texts) {
@@ -37,6 +46,17 @@ public class WebTableColumn<T> {
     /** Numbers stand on the right. */
     public WebTableColumn<T> right() {
         right = true;
+        return changed();
+    }
+
+    public WebTableColumn<T> center() {
+        center = true;
+        return changed();
+    }
+
+    /** Taken away and brought back by the program or the person. */
+    public WebTableColumn<T> visible(boolean visible) {
+        this.visible = visible;
         return changed();
     }
 
@@ -52,6 +72,12 @@ public class WebTableColumn<T> {
         return changed();
     }
 
+    /** A tap on the title is left to the program, which orders the rows itself and tells with {@link WebTable#sort}. */
+    public WebTableColumn<T> onTitle(Runnable listener) {
+        titleListener = listener;
+        return changed();
+    }
+
     /** {@code strong}, {@code muted}, {@code danger}, several with a space, or {@code null}. */
     public WebTableColumn<T> style(Function<? super T, String> style) {
         this.style = style;
@@ -61,6 +87,12 @@ public class WebTableColumn<T> {
     /** Edited in its place. The editor stores the text and returns {@code null}, or says what is wrong with it. */
     public WebTableColumn<T> onEdit(BiFunction<? super T, String, String> editor) {
         this.editor = editor;
+        return changed();
+    }
+
+    /** Typed unseen and from the beginning, for passwords. What stands in the cell is up to the value. */
+    public WebTableColumn<T> secret() {
+        secret = true;
         return changed();
     }
 

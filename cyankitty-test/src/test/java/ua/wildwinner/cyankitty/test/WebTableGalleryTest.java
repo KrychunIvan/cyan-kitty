@@ -26,4 +26,18 @@ class WebTableGalleryTest {
             }
         }
     }
+
+    @ParameterizedTest
+    @CsvSource({"1024x768, 40", "1920x1080, 67"})
+    void aLineOfABillIsChosen(String screen, int finger) throws Exception {
+        try (GalleryApp app = new GalleryApp(screen, finger)) {
+            app.page.locator("SquareButton").withText("Viewer").click();
+            Locator inside = app.page.locator("WebViewComposite");
+            inside.waitFor(5_000);
+            app.page.waitUntil("a line to be chosen", () -> {
+                inside.tap(); // the engine may still be starting
+                return app.page.locator("Label").hasText("Pressed: Steak").isVisible();
+            }, 20_000);
+        }
+    }
 }
