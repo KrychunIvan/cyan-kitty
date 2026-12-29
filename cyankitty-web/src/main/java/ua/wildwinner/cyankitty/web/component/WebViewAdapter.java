@@ -34,7 +34,7 @@ public class WebViewAdapter<T> implements WebViewComponent<T> {
     private static final String SEND_BINDING = "__kit_send";
 
     /** JS receive function name (Java calls window.__kit_receive(msg)). */
-    private static final String RECEIVE_FN = "__kit_receive";
+    public static final String RECEIVE_FN = "__kit_receive";
 
     private final WebViewComposite composite;
     private final StateProvider<T> stateProvider;
@@ -108,8 +108,7 @@ public class WebViewAdapter<T> implements WebViewComponent<T> {
 
     private void send(ComponentMessage msg) {
         String json = codec.encode(msg);
-        // execute() dispatches to webview thread internally
-        composite.execute("if(window." + RECEIVE_FN + ")window." + RECEIVE_FN + "(" + json + ");");
+        composite.pushData(RECEIVE_FN, json);
     }
 
     private void handleIncoming(String json) {

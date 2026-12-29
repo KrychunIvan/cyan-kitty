@@ -14,7 +14,7 @@ Java 8, Windows x64, SWT 4.9. While the version is 0.x, names may still change. 
 |---|---|
 | `cyankitty-theme` | the CSS engine, the theme and its values; sizes are computed from the screen and the finger |
 | `cyankitty-components` | buttons, `Card<T>` for the data of one object, a paged tiles viewer for any controls, dialogs and inputs, waiting and steps, layouts, notifications, toasts |
-| `cyankitty-web` | web pages inside a window, on the Edge WebView2 of Windows, with the colours and sizes of the theme; a date picker |
+| `cyankitty-web` | web pages inside a window, on the Edge WebView2 of Windows, with the colours and sizes of the theme; a table, a date picker |
 | `cyankitty-swtbot` | drives a live SWT program over local HTTP: a server inside it, a Playwright-like client, scenario files |
 | `cyankitty-gallery` | the buttons and cards in every variant on one page, runs on its own |
 | `cyankitty-test` | UI tests: start the gallery in its own JVM and press what a person would press |
@@ -99,6 +99,21 @@ web.setText(html);                               // may be called at once, waits
 
 A page uses the variables of `theme.css` as they are: `background: var(--color-card)`. Needs the WebView2 runtime
 and a 64-bit JVM; without them `addEngineFailedListener` tells to show something else.
+
+A table, or a tree in columns:
+
+```java
+WebTable.prewarm(display);                       // once: the first engine takes a second or two
+WebTable<Dish> table = new WebTable<>(parent);
+table.addColumn("Name", Dish::getName).sortBy(Comparator.comparing(Dish::getName));
+table.addColumn("Price", Dish::getPrice).width(6).right().onEdit((dish, text) -> save(dish, text)); // null or what is wrong
+table.addCheckColumn("Stop", Dish::isStopped, Dish::setStopped).width(4);
+table.setChildren(Dish::getDishes);
+table.setInput(dishes);                          // again with fresh objects: the same rows stay open and chosen
+```
+
+Make a new one for every window: a disposed table gives its page, and the running engine, to the next.
+An engine with one table takes about 65 MB of RAM in processes of its own (160 MB committed).
 
 ## Build
 

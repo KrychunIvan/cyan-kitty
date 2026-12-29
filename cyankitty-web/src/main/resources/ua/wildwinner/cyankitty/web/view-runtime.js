@@ -15,7 +15,7 @@
 
   // ---- Bridge ----
 
-  /** Java → JS entry point. Called by WebViewAdapter via execute(). */
+  /** Java → JS entry point. Called with what WebViewAdapter sends. */
   global.__kit_receive = function (msg) {
     router.handle(msg);
   };

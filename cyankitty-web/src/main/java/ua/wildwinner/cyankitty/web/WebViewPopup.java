@@ -331,7 +331,7 @@ public class WebViewPopup {
      * momentarily zero-length, and the previous {@code Scanner.next()} turned that into a bare
      * {@code NoSuchElementException: null} that said nothing about what had failed.</p>
      */
-    private static String readResource(String path) {
+    static String readResource(String path) {
         try (InputStream is = WebViewPopup.class.getResourceAsStream(path)) {
             if (is == null) {
                 throw new IllegalStateException(path + " not found on classpath");

@@ -1,6 +1,9 @@
 package ua.wildwinner.cyankitty.web.bridge;
 
+import com.sun.jna.Function;
+import com.sun.jna.Native;
 import com.sun.jna.Pointer;
+import com.sun.jna.WString;
 import com.sun.jna.ptr.PointerByReference;
 import lombok.extern.slf4j.Slf4j;
 
@@ -169,6 +172,39 @@ public class Webview implements Closeable, Runnable {
      */
     public void eval(final String script) {
         dispatch(() -> N.webview_eval($pointer, script));
+    }
+
+    /**
+     * Gives the page a {@code message} event of {@code chrome.webview}. For data, where {@link #eval} is for code: the
+     * engine keeps the text of every script it has run and does not let go of it, a page that was sent
+     * a megabyte 600 times took 1.7 GB.
+     */
+    public void postJson(String json) {
+        dispatch(() -> {
+            Pointer controller = new Pointer(N.webview_get_native_handle($pointer, 2));
+            PointerByReference core = new PointerByReference();
+            check(call(controller, 25, core)); // ICoreWebView2Controller::get_CoreWebView2
+            try {
+                check(call(core.getValue(), 32, new WString(json))); // ICoreWebView2::PostWebMessageAsJson
+            } finally {
+                call(core.getValue(), 2); // Release
+            }
+        });
+    }
+
+    /** @param method its place in the interface, as in WebView2.h */
+    private static int call(Pointer object, int method, Object... args) {
+        Object[] all = new Object[args.length + 1];
+        all[0] = object;
+        System.arraycopy(args, 0, all, 1, args.length);
+        Pointer methods = object.getPointer(0);
+        return Function.getFunction(methods.getPointer((long) method * Native.POINTER_SIZE), Function.ALT_CONVENTION).invokeInt(all);
+    }
+
+    private static void check(int result) {
+        if (result < 0) {
+            throw new IllegalStateException("WebView2 refused a message: 0x" + Integer.toHexString(result));
+        }
     }
 
     /**

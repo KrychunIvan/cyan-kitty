@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  /* The variables are those of theme.css. */
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--font), sans-serif;
+    font-size: var(--text-body);
+    background: var(--color-background);
+    color: var(--color-text);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  #scroll {
+    height: 100%;
+    overflow: hidden auto;
+    background: var(--color-card);
+    border-radius: var(--radius);
+    outline: none;
+  }
+
+  #head, .row {
+    display: grid;
+    align-items: center;
+    column-gap: 0.8em;
+    padding: 0 0.8em;
+  }
+
+  #head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: calc(0.85 * var(--row));
+    background: var(--color-card);
+    color: var(--color-text-secondary);
+  }
+
+  .title { height: 100%; display: flex; align-items: center; min-width: 0; white-space: nowrap; font-size: var(--text-caption); }
+  .title.right { justify-content: flex-end; }
+  .title.sorted::after { content: '\25B2'; margin-left: 0.4em; }
+  .title.sorted.down::after { content: '\25BC'; }
+
+  /* only as many rows as fit are in the page; nothing outside a row depends on it */
+  #body { position: relative; }
+  .row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: var(--row);
+    border-top: 1px solid var(--color-border-subtle);
+    background: var(--color-card);
+    contain: strict;
+  }
+  .cell { display: flex; align-items: center; min-width: 0; height: 100%; }
+  .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .right { justify-content: flex-end; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .group { background: var(--color-group); }
+  .group, .strong { font-family: var(--font-strong); }
+  .muted { color: var(--color-text-secondary); }
+  .danger { color: var(--color-danger); font-family: var(--font-strong); }
+  .note .cell { display: none; }
+  .note .cell:first-child { display: flex; grid-column: 1 / -1; }
+  .row.selected { background: var(--color-selected); box-shadow: inset 0.2em 0 var(--color-accent); }
+
+  .arrow {
+    position: relative;
+    flex: none;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    width: 2em;
+    font-family: 'Segoe MDL2 Assets';
+    font-size: 0.8em;
+  }
+  /* a finger hits the margin on the left as well */
+  .arrow::before { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: var(--finger); }
+  .arrow.empty { visibility: hidden; }
+
+  .box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--check-box);
+    height: var(--check-box);
+    border: var(--check-box-border) solid var(--color-border);
+    background: var(--color-card);
+    font-family: 'Segoe MDL2 Assets';
+    font-size: 0.8em;
+  }
+  .box.on { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+
+  .editable .text { border-bottom: 1px dashed var(--color-border); }
+  input {
+    width: 100%;
+    height: 80%;
+    padding: 0 0.3em;
+    border: 1px solid var(--color-accent);
+    outline: 1px solid var(--color-accent);
+    background: var(--color-card);
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+  }
+  input.wrong { border-color: var(--color-danger); outline-color: var(--color-danger); }
+
+  #wrong {
+    position: fixed;
+    z-index: 2;
+    display: none;
+    padding: 0.4em 0.8em;
+    border-radius: var(--radius);
+    background: var(--color-danger);
+    color: var(--color-on-danger);
+  }
+
+  #empty { padding: 0.8em; color: var(--color-text-secondary); }
+</style>
+</head>
+<body>
+<div id="scroll" tabindex="0"><div id="head"></div><div id="body"></div><div id="empty"></div></div>
+<div id="wrong"></div>
+
+<script>
+(function () {
+  var SPARE_ROWS = 6;    // above and below, a finger flicks faster than a frame
+  var FLEXIBLE = 12;     // texts, less than that and an optional column gives way
+  var BLOCK = 40;        // rows, the program sends the one before the asked and three from it
+
+  var scroll = document.getElementById('scroll');
+  var head = document.getElementById('head');
+  var body = document.getElementById('body');
+  var empty = document.getElementById('empty');
+  var wrong = document.getElementById('wrong');
+
+  var columns = [], selected = null, hidden = {}, template = '';
+  var rows = [], tree = false;     // as long as the table, with holes where the page has not been yet
+  var sight = 0, asked = false;
+  var drawn = new Map();   // the array of a row -> its element
+  var rowHeight = 1, page = 0, pages = 0;
+  var editing = null;      // {input, row, column}
+
+  function send(what, row, column, value) { window.tableEvent(what, row, column, value); }
+
+  function element(className, parent, text) {
+    var e = document.createElement('div');
+    e.className = className;
+    if (text !== undefined) { e.textContent = text; }
+    if (parent) { parent.appendChild(e); }
+    return e;
+  }
+
+  // ---- drawing ----
+
+  /** Which columns fit, and how wide they are. */
+  function measure() {
+    var text = parseFloat(getComputedStyle(body).fontSize);
+    var room = scroll.clientWidth / text - 0.8;
+    hidden = {};
+    columns.forEach(function (c) { room -= (c.width || FLEXIBLE) + 0.8; });
+    for (var i = columns.length - 1; i >= 0 && room < 0; i--) {
+      if (columns[i].optional) {
+        hidden[i] = true;
+        room += (columns[i].width || FLEXIBLE) + 0.8;
+      }
+    }
+    template = columns.filter(function (c, n) { return !hidden[n]; }).map(function (c) {
+      return c.width ? 'calc(' + c.width + ' * var(--text-body))' : 'minmax(0, 1fr)';
+    }).join(' ');
+  }
+
+  function drawHead() {
+    head.textContent = '';
+    head.style.gridTemplateColumns = template;
+    columns.forEach(function (c, i) {
+      if (hidden[i]) { return; }
+      var title = element('title' + (c.right ? ' right' : '') + (c.sorted ? ' sorted' : '') + (c.sorted < 0 ? ' down' : ''), head, c.title);
+      title.dataset.column = i;
+    });
+  }
+
+  function drawRow(row) {
+    var e = element('row' + (row[3] ? ' ' + row[3] : '') + (row[0] === selected ? ' selected' : ''));
+    e.style.gridTemplateColumns = template;
+    e.row = row;
+    var first = true;
+    columns.forEach(function (c, i) {
+      if (hidden[i]) { return; }
+      var value = row[4][i], style = '';
+      if (Array.isArray(value)) { style = ' ' + value[1]; value = value[0]; }
+      var cell = element('cell' + (c.right ? ' right' : '') + style + (c.editable && value !== null ? ' editable' : ''), e);
+      cell.dataset.column = i;
+      if (first && tree) {
+        cell.style.paddingLeft = 1.3 * row[1] + 'em';
+        element('arrow' + (row[2] ? '' : ' empty'), cell, row[2] === 2 ? '\uE70D' : '\uE76C');
+      }
+      first = false;
+      if (typeof value === 'boolean') {
+        element('box' + (value ? ' on' : ''), cell, value ? '\uE73E' : '');
+      } else if (value !== null) {
+        element('text', cell, value);
+      }
+    });
+    return e;
+  }
+
+  /** Brings the page in line with the rows: draws what came into sight, drops what left it, moves the rest. */
+  function draw() {
+    var from = Math.max(0, Math.floor(scroll.scrollTop / rowHeight) - SPARE_ROWS);
+    var to = Math.min(rows.length, Math.ceil((scroll.scrollTop + scroll.clientHeight) / rowHeight) + SPARE_ROWS);
+    var now = new Map(), fresh = document.createDocumentFragment();
+    for (var i = from; i < to; i++) {
+      if (!rows[i]) { continue; }  // on its way
+      var e = drawn.get(rows[i]);
+      if (!e) { e = drawRow(rows[i]); fresh.appendChild(e); }
+      if (e.place !== i) { e.place = i; e.style.top = i * rowHeight + 'px'; }
+      now.set(rows[i], e);
+    }
+    drawn.forEach(function (e, row) {
+      if (now.has(row)) { return; }
+      if (editing && editing.row === row) { stopEditing(); }
+      e.remove();
+    });
+    body.appendChild(fresh);
+    drawn = now;
+    countPages();
+    look(from, to);
+  }
+
+  /** Asks for rows a block before they come into sight. */
+  function look(from, to) {
+    var block = Math.floor(from / BLOCK), missing = false;
+    for (var i = Math.max(0, from - BLOCK); i < Math.min(rows.length, to + BLOCK) && !missing; i++) { missing = !rows[i]; }
+    if (block !== sight || missing && !asked) {
+      sight = block;
+      asked = missing;
+      send('sight', block, missing);
+    }
+  }
+
+  /** Those already here stay, they may be drawn or edited. */
+  function take(data) {
+    asked = false;
+    data.rows.forEach(function (row, i) { rows[data.at + i] = rows[data.at + i] || row; });
+    tree = data.tree;
+  }
+
+  function redraw() {
+    stopEditing();
+    drawn.forEach(function (e) { e.remove(); });
+    drawn = new Map();
+    measure();
+    drawHead();
+    resized();
+  }
+
+  function resized() {
+    // what is laid out, not the variable: it may be a fraction of a pixel on a scaled screen
+    var probe = element('row', body);
+    rowHeight = probe.getBoundingClientRect().height || 1;
+    probe.remove();
+    body.style.height = rows.length * rowHeight + 'px';
+    empty.style.display = rows.length ? 'none' : '';
+    draw();
+  }
+
+  // ---- pages ----
+
+  function perPage() { return Math.max(1, Math.floor((scroll.clientHeight - head.offsetHeight) / rowHeight)); }
+
+  function countPages() {
+    var size = perPage() * rowHeight;
+    var count = Math.max(1, Math.ceil(rows.length * rowHeight / size - 0.001));
+    var last = scroll.scrollTop > 0 && scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 1;
+    var current = last ? count : Math.min(count, Math.floor(scroll.scrollTop / size + 0.001) + 1);
+    if (current !== page || count !== pages) {
+      page = current;
+      pages = count;
+      send('page', page, pages);
+    }
+  }
+
+  function show(index) {
+    var top = index * rowHeight, room = scroll.clientHeight - head.offsetHeight;
+    if (top < scroll.scrollTop) {
+      scroll.scrollTop = top;
+    } else if (top + rowHeight > scroll.scrollTop + room) {
+      scroll.scrollTop = top + rowHeight - room;
+    }
+    draw();
+  }
+
+  // ---- choosing ----
+
+  function mark(id) {
+    selected = id;
+    drawn.forEach(function (e, row) { e.classList.toggle('selected', row[0] === id); });
+  }
+
+  function choose(row) {
+    if (row[0] !== selected) {
+      mark(row[0]); // at once, the program hears of it a moment later
+      send('select', row[0]);
+    }
+  }
+
+  // ---- editing ----
+
+  function edit(row, column) {
+    stopEditing();
+    var cell = drawn.get(row).querySelector('[data-column="' + column + '"]');
+    var input = document.createElement('input');
+    input.value = cell.querySelector('.text').textContent;
+    cell.querySelector('.text').replaceWith(input);
+    editing = { input: input, row: row, column: column, before: input.value };
+    input.onblur = commit;
+    input.onkeydown = function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter') { commit(); } else if (e.key === 'Escape') { stopEditing(); scroll.focus(); }
+    };
+    input.focus();
+    input.select();
+  }
+
+  function commit() {
+    if (!editing) { return; }
+    if (editing.input.value === editing.before) { stopEditing(); return; }
+    if (editing.input.value === editing.sent) { return; } // the program is thinking, or has refused it already
+    editing.sent = editing.input.value;
+    send('edit', editing.row[0], editing.column, editing.sent);
+  }
+
+  function stopEditing() {
+    if (!editing) { return; }
+    var last = editing;
+    editing = null; // before the input leaves the page and loses the focus
+    wrong.style.display = 'none';
+    last.input.replaceWith(element('text', null, last.before));
+  }
+
+  function reject(message) {
+    if (!editing) { return; }
+    var place = editing.input.getBoundingClientRect();
+    editing.input.classList.add('wrong');
+    editing.input.focus();
+    wrong.textContent = message;
+    wrong.style.display = 'block';
+    var below = place.bottom + wrong.offsetHeight < innerHeight;
+    wrong.style.top = (below ? place.bottom : place.top - wrong.offsetHeight) + 'px';
+    wrong.style.left = Math.max(0, Math.min(place.left, innerWidth - wrong.offsetWidth)) + 'px';
+  }
+
+  // ---- the person ----
+
+  function partOf(target, selector) { return target.closest ? target.closest(selector) : null; }
+
+  body.addEventListener('click', function (e) {
+    var place = partOf(e.target, '.row');
+    if (!place || e.target.tagName === 'INPUT') { return; }
+    var row = place.row, cell = partOf(e.target, '.cell');
+    if (row[2] && partOf(e.target, '.arrow')) {
+      send('toggle', row[0]);
+      return;
+    }
+    choose(row);
+    if (!cell) { return; }
+    var box = cell.querySelector('.box');
+    if (box) {
+      send('tick', row[0], +cell.dataset.column, !box.classList.contains('on'));
+    } else if (cell.classList.contains('editable')) {
+      edit(row, +cell.dataset.column);
+    }
+  });
+
+  function open(row) { send(row[2] ? 'toggle' : 'open', row[0]); }
+
+  body.addEventListener('dblclick', function (e) {
+    var place = partOf(e.target, '.row');
+    if (place && !partOf(e.target, '.arrow') && !partOf(e.target, '.editable') && !partOf(e.target, '.box')) { open(place.row); }
+  });
+
+  head.addEventListener('click', function (e) {
+    var title = partOf(e.target, '.title');
+    if (title && columns[title.dataset.column].sortable) { send('sort', 0, +title.dataset.column); }
+  });
+
+  scroll.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      if (selected !== null) { send('enter', selected); }
+    } else if (/^(Arrow(Down|Up|Right|Left)|Page(Down|Up)|Home|End)$/.test(e.key)) {
+      send('key', 0, perPage(), e.key); // the next row may be one that is not here
+    } else {
+      return;
+    }
+    e.preventDefault();
+  });
+
+  scroll.addEventListener('scroll', draw, { passive: true });
+  new ResizeObserver(redraw).observe(scroll);
+
+  // ---- the program ----
+
+  window.__kit_data = function (channel, data) {
+    switch (channel) {
+      case 'table':
+        var same = data.columns.length === columns.length && data.columns.every(function (c, i) {
+          return c.title === columns[i].title && c.sorted === columns[i].sorted;
+        });
+        columns = data.columns;
+        rows = new Array(data.count);
+        take(data);
+        selected = data.selected;
+        empty.textContent = data.empty;
+        if (!same) { scroll.scrollTop = 0; page = 0; }
+        redraw();
+        break;
+      case 'splice':
+        rows = rows.slice(0, data.at).concat(new Array(data.added), rows.slice(data.at + data.removed));
+        take(data);
+        resized();
+        break;
+      case 'rows':
+        take(data);
+        draw();
+        break;
+      case 'select':
+        mark(data.id);
+        if (data.at >= 0) { show(data.at); }
+        break;
+      case 'page':
+        scroll.scrollTop = (data - 1) * perPage() * rowHeight;
+        draw();
+        break;
+      case 'rejected':
+        reject(data);
+        break;
+    }
+  };
+})();
+</script>
+</body>
+</html>

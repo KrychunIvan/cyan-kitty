@@ -203,8 +203,10 @@ public final class Gallery {
     }
 
     private void pages() {
-        SquareButton date = button(row("Web page"), SWT.NONE, "", "Date");
+        Composite row = row("Web page");
+        SquareButton date = button(row, SWT.NONE, "", "Date");
         date.addListener(SWT.Selection, e -> WebViewPopup.openDatePicker(shell, date, null, this::say));
+        dialog(row, "Table", () -> new MenuShell(shell, this::say).open());
     }
 
     private void dialogs() {

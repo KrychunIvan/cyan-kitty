@@ -6,12 +6,15 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 import org.junit.jupiter.api.*;
+import ua.wildwinner.cyankitty.web.bridge.Webview;
 import ua.wildwinner.cyankitty.theme.Styles;
 import ua.wildwinner.cyankitty.theme.Theme;
 import ua.wildwinner.cyankitty.web.component.WebViewAdapter;
 
 import java.time.LocalDate;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
@@ -153,6 +156,45 @@ class WebPageTest {
         until("today", () -> LocalDate.now().toString().equals(picked[0]));
         web.execute("document.getElementById('todayBtn').click()");
         assertEquals("1", evaluate("document.querySelectorAll('.today.selected').length"));
+    }
+
+    /** The engine keeps the text of every script for good, so data must not be sent as one. */
+    @Test
+    void dataComesAsAMessage() {
+        load("<script>window.__kit_data = function (channel, data) { window.got = [event && event.type, channel, data]; };</script>");
+        web.pushData("Ї", "{\"a\":\"</script>\\u2028 'Ґ'\"}");
+        until("the data", () -> !"undefined".equals(evaluate("typeof window.got")));
+        assertEquals("[\"message\",\"Ї\",{\"a\":\"</script>\u2028 'Ґ'\"}]", evaluate("JSON.stringify(window.got)"));
+    }
+
+    /** On a busy machine the answer may be there before the sending is over, the engine was taken for dead then. */
+    @Test
+    void anAnswerThatComesAtOnceCounts() {
+        AtomicInteger engines = new AtomicInteger();
+        AtomicBoolean slow = new AtomicBoolean();
+        WebViewComposite other = new WebViewComposite(shell, SWT.NONE) {
+            @Override
+            Webview createWebview(long hwnd) {
+                engines.incrementAndGet();
+                return new Webview(false, hwnd) {
+                    @Override
+                    public void dispatch(Runnable handler) {
+                        super.dispatch(handler);
+                        if (slow.get()) {
+                            LockSupport.parkNanos(300_000_000);
+                        }
+                    }
+                };
+            }
+        };
+        until("the second engine", other::isReady);
+        slow.set(true);
+        other.pushData("nothing", "1");
+        slow.set(false);
+        long end = System.currentTimeMillis() + 3000;
+        until("the check", () -> System.currentTimeMillis() > end);
+        assertEquals(1, engines.get());
+        other.dispose();
     }
 
     /** It used to stay on the day of the last opening. */

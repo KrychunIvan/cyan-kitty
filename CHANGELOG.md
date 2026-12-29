@@ -3,6 +3,15 @@
 One version for all modules, X.Y.Z, in `gradle.properties`. Z - a fix or an addition; Y - something a program
 must change its code for; X - only by the owner's decision. While X is 0 nothing is promised yet.
 
+## 0.3.3
+
+- `WebTable`, a table or a tree in columns, drawn by a page: sorting, ticks, a value edited in its place, pages, columns that
+  give way on a narrow screen. The rows are kept in Java, the page asks for those near. A closed table leaves its
+  engine to the next one.
+- `pushData` and `WebViewAdapter` send messages instead of scripts. The engine kept the text of every script for good:
+  600 pushes of 0.7 MB took 1.7 GB, now the memory is given back. The data has to be JSON, not any JavaScript.
+- A page that answered before the sending was over was taken for dead, and its engine restarted.
+
 ## 0.3.2
 
 - New package `progress`, from ARM: `BusySpinner`, a turning arc, and `WarnStepbar`, the `Stepbar` of Nebula with a mark

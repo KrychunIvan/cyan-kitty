@@ -17,6 +17,7 @@ import org.eclipse.swt.widgets.Display;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.wildwinner.cyankitty.theme.Styles;
+import ua.wildwinner.cyankitty.web.component.WebViewAdapter;
 import ua.wildwinner.cyankitty.web.bridge.Webview;
 
 import java.io.BufferedReader;
@@ -290,6 +291,13 @@ public class WebViewComposite extends Composite {
                     "(function(){var sheet=new CSSStyleSheet();sheet.replaceSync(" + themeStyles + ");" +
                     "document.adoptedStyleSheets=[sheet];})();" +
                     "window.__kit_data = window.__kit_data || function(channel, data) {};" +
+                    "chrome.webview.addEventListener('message', function(e){" +
+                    // ping back, even when the page throws: a component that only pushes state never navigates,
+                    // and without an answer a dead bridge or renderer would go unnoticed until someone looks
+                    "  if(window.__kit_doc_start)window.__kit_doc_start();" +
+                    "  if(e.data.channel==='" + WebViewAdapter.RECEIVE_FN + "')window[e.data.channel](e.data.data);" +
+                    "  else window.__kit_data(e.data.channel,e.data.data);" +
+                    "});" +
                     "window.addEventListener('load', function(){" +
                     "  if(window.__kit_page_loaded) window.__kit_page_loaded();" +
                     "});"
@@ -413,11 +421,11 @@ public class WebViewComposite extends Composite {
         if (webviewReady && webview != null) {
             log.debug("setText: html_len={}, using file:// URL method", html == null ? 0 : html.length());
             log.debug("setText: event loop {}", webviewThreadState());
+            confirmAlive();
             webview.dispatch(() -> {
                 log.debug("setText: navigating on the webview thread, {}", widgetState());
                 webview.setText(html);  // Use temp file + file:// URL instead of setHTML
             });
-            confirmAlive();
         } else {
             log.debug("setText: deferred — webview not ready yet");
             onReady(() -> setText(html));
@@ -432,8 +440,8 @@ public class WebViewComposite extends Composite {
         lastUrl = url;
         lastHtml = null;
         if (webviewReady && webview != null) {
-            webview.dispatch(() -> webview.loadURL(url));
             confirmAlive();
+            webview.dispatch(() -> webview.loadURL(url));
         } else {
             onReady(() -> setUrl(url));
         }
@@ -449,7 +457,8 @@ public class WebViewComposite extends Composite {
     }
 
     /**
-     * Checks that the page answers, and restarts the engine if it does not.
+     * Checks that the page answers, and restarts the engine if it does not. Call it before sending: the
+     * answer may come at once.
      *
      * <p>Two half-dead states have been seen, and neither shows up anywhere else: an engine
      * whose renderer is gone keeps its window, runs no script and swallows every
@@ -546,14 +555,8 @@ public class WebViewComposite extends Composite {
     public void pushData(final String channel, final String json) {
         if (webviewReady && webview != null) {
             log.debug("pushData channel={} len={}", channel, json == null ? 0 : json.length());
-            final String js =
-                "if(window.__kit_data)window.__kit_data(" + GSON.toJson(channel) + "," +
-                (json == null ? "null" : json) + ");" +
-                // ping back: a component that only pushes state never navigates, and without
-                // an answer a dead bridge or renderer would go unnoticed until someone looks
-                "if(window.__kit_doc_start)window.__kit_doc_start();";
-            webview.eval(js);
             confirmAlive();
+            webview.postJson("{\"channel\":" + GSON.toJson(channel) + ",\"data\":" + (json == null ? "null" : json) + "}");
         } else {
             log.debug("pushData channel={} deferred (webview not ready)", channel);
             onReady(() -> pushData(channel, json));
