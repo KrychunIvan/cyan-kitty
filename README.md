@@ -1,12 +1,72 @@
 # Cyan Kitty
 
-SWT components for touch terminals. Sizes come from the finger, colours from their meaning, and every
-component is tested in a running program.
+A Java (SWT) component library for programs that people work in with a finger: restaurant tills, waiter terminals,
+kiosks on Windows. Sizes come from the finger, colours from their meaning, and components are tested by pressing
+them in a running program.
+
+![The same form on two terminals](docs/images/one-form-two-terminals.png)
+
+*One form, one code: a 1920x1080 terminal with a finger of 67 pixels, and 1024x768 with 40.*
 
 The project is new, the code is not: it has been growing since 2019 inside restaurant point-of-sale programs
 and is gathered here as a library of its own.
 
 Java 8, Windows x64, SWT 4.9. While the version is 0.x, names may still change. Changes: [CHANGELOG.md](CHANGELOG.md).
+
+## What it is for
+
+SWT gives a Java program the native controls of Windows. They were made for a mouse and an office desk; a till stands
+in a noisy hall and is pressed in a hurry. This is what the library adds:
+
+| The trouble | What is done about it |
+|---|---|
+| A button right on one screen is tiny on another | The program measures the finger once; heights, fonts and gaps are computed from it and the screen |
+| A native button stays a grey rectangle | `SquareButton`, `PhotoButton`, `Card<T>`: round corners, photos, badges, states, all drawn by SWT |
+| Colours and fonts are scattered over the code | They live in CSS with variables and `calc()`. A program changes the look with a file, without a build |
+| A nervous second tap presses the button twice | It is dropped; toggles and steppers, where it is meant, take it |
+| The touch keyboard covers the input | The dialog moves above it and comes back |
+| A long call to a printer or a register looks like a hang | `RelaxShell` keeps the windows painted and locked, says what is going on and hands back the error |
+| Native tables are hard to style, and sorting thousands of rows in a `TableViewer` is slow | `WebTable`, with a `WebTableViewer` that takes the JFace providers you already have |
+| A user interface is checked by hand | A test bridge finds and presses the controls of the live program, with no mouse and no focus taken |
+
+![Tiles and cards](docs/images/tiles.png)
+
+![A question and a notification](docs/images/messages.png)
+
+## Why Java and not a self-hosted web app
+
+The usual advice today: put a server in the restaurant, open a page on every terminal. For a till I choose a Java program.
+
+- **A till is mostly hardware.** Receipt printers, fiscal registers, scanners, a cash drawer. A page reaches them only through
+  the server or through an agent installed on the terminal, and with an agent there is a program to install again. A Java
+  program talks to them itself and knows at once that the paper is out.
+- **It is fast.** A tap is handled in the same process, with no request to a server and no page to lay out: a row of a native table
+  is chosen in 2.4 ms, forty photo buttons are repainted in under 50.
+- **Memory is in our hands.** The heap has a limit we set, pictures are loaded once at the size they are shown and freed when we
+  say so. How much a browser tab takes is decided by the browser, and an old terminal has little to give.
+- **One program instead of two.** A web app is a server, a page, and an API between them, with sessions, versions and
+  a state kept in two places. For a dozen terminals in one building that is a lot of work that no guest and no waiter sees.
+- **Its best side we have already.** Nothing to install on terminals, one place to update: a Windows server with remote
+  sessions gives that to a desktop program too.
+- **The screen is ours.** Windows, focus, the touch keyboard, the keys a scanner sends: a page gets as much of them as
+  the browser allows, and the browser is updated by somebody else.
+- **The programs exist.** Years of working SWT code can take a new look screen by screen, instead of being written again.
+
+What it costs: Windows only, and rich layout and animation are harder than in a browser. Where people come with devices of their own,
+a guest's phone, a courier, an owner at home, a web app is the right choice, and this library is not for it.
+
+### And HTML inside the program?
+
+Yes, where it is better: big tables, the calendar, rich layout. `cyankitty-web` shows such pages in an SWT window with
+the same colours and sizes. In our measurement, 13 000 rows were sorted and shown in 17 ms by `WebTable` and in about 700 ms
+by an ordinary `TableViewer` (15 ms with `SWT.VIRTUAL`, but with the native look); choosing one row was the other way
+round, 18 ms against 2.4.
+
+Not everywhere, because the engine costs about two seconds at the first start and about 60 MB of RAM in every session, and can
+die while its last picture stays on the screen. Bills, payments, dialogs and failures should not depend on it: they are
+plain SWT.
+
+![A table drawn by a page](docs/images/table.png)
 
 ## Modules
 
